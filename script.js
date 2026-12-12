@@ -36,8 +36,6 @@ function createTarget() {
 
     const target = document.createElement("div");
 
-    target.className = "target";
-
     const width = arena.clientWidth;
     const height = arena.clientHeight;
 
@@ -59,19 +57,53 @@ function createTarget() {
         y = Math.random() * height;
     }
 
+    // Random target type
+    const type = Math.floor(Math.random() * 3);
+
+    let targetData = {};
+
+    if (type === 0) {
+        targetData = {
+            name: "normal",
+            color: "#39e6ff",
+            points: 10,
+            speed: 1
+        };
+    } else if (type === 1) {
+        targetData = {
+            name: "fast",
+            color: "#ff477e",
+            points: 20,
+            speed: 1.7
+        };
+    } else {
+        targetData = {
+            name: "armored",
+            color: "#b66cff",
+            points: 30,
+            speed: 0.7
+        };
+    }
+
+    target.className = "target " + targetData.name;
+
     target.style.position = "absolute";
     target.style.width = "22px";
     target.style.height = "22px";
     target.style.borderRadius = "50%";
-    target.style.background = "#ff477e";
-    target.style.boxShadow = "0 0 15px #ff477e";
+    target.style.background = targetData.color;
+    target.style.boxShadow = `0 0 15px ${targetData.color}`;
 
     arena.appendChild(target);
 
     targets.push({
         element: target,
         x: x,
-        y: y
+        y: y,
+        type: targetData.name,
+        points: targetData.points,
+        speed: targetData.speed,
+        health: targetData.name === "armored" ? 2 : 1
     });
 }
 
@@ -168,25 +200,39 @@ function firePulse() {
             perpendicular <= beamWidth
         ) {
 
+            // Explosion effect
             const hitEffect = document.createElement("div");
 
-hitEffect.className = "hit-effect";
+            hitEffect.className = "hit-effect";
+            hitEffect.style.left = target.x + "px";
+            hitEffect.style.top = target.y + "px";
 
-hitEffect.style.left = target.x + "px";
-hitEffect.style.top = target.y + "px";
+            arena.appendChild(hitEffect);
 
-arena.appendChild(hitEffect);
+            setTimeout(() => {
+                hitEffect.remove();
+            }, 350);
 
-setTimeout(() => {
-    hitEffect.remove();
-}, 350);
-            target.element.remove();
+            // Reduce target health
+            target.health--;
 
-            targets.splice(i, 1);
+            if (target.health <= 0) {
 
-            score += 10;
+                target.element.remove();
 
-            updateDisplay();
+                targets.splice(i, 1);
+
+                score += target.points;
+
+                updateDisplay();
+
+            } else {
+
+                // Show damage on armored target
+                target.element.style.background = "#ffffff";
+                target.element.style.boxShadow = "0 0 20px #ffffff";
+
+            }
         }
     }
 }
@@ -226,7 +272,10 @@ function updateTargets() {
             continue;
         }
 
-        const speed = 0.6 + level * 0.12;
+        // Different speed for each target
+        const baseSpeed = 0.6 + level * 0.12;
+
+        const speed = baseSpeed * target.speed;
 
         target.x += (dx / distance) * speed;
         target.y += (dy / distance) * speed;

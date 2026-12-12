@@ -104,19 +104,35 @@ function aimCannon(event) {
 }
 
 // Fire an energy pulse
+const FIRE_COOLDOWN = 300;
+let lastFireTime = 0;
+
 function firePulse() {
 
     if (!gameRunning || gamePaused || gameOver) return;
 
+    // Firing cooldown
+    const now = Date.now();
+
+    if (now - lastFireTime < FIRE_COOLDOWN) return;
+
+    lastFireTime = now;
+
     const centerX = arena.clientWidth / 2;
     const centerY = arena.clientHeight / 2;
 
+    const beamLength = 260;
+    const beamWidth = 14;
+
+    // Create laser beam
     const beam = document.createElement("div");
+
+    beam.className = "laser-beam";
 
     beam.style.position = "absolute";
     beam.style.left = centerX + "px";
     beam.style.top = centerY + "px";
-    beam.style.width = "260px";
+    beam.style.width = beamLength + "px";
     beam.style.height = "4px";
     beam.style.background = "#39e6ff";
     beam.style.boxShadow = "0 0 15px #39e6ff";
@@ -126,9 +142,9 @@ function firePulse() {
 
     arena.appendChild(beam);
 
-    setTimeout(() => beam.remove(), 120);
+    setTimeout(() => beam.remove(), 180);
 
-    // Check whether an energy target is in the pulse path
+    // Detect targets along the laser beam
     for (let i = targets.length - 1; i >= 0; i--) {
 
         const target = targets[i];
@@ -136,20 +152,20 @@ function firePulse() {
         const dx = target.x - centerX;
         const dy = target.y - centerY;
 
-        const distance = Math.sqrt(dx * dx + dy * dy);
+        const projection =
+            dx * Math.cos(cannonAngle) +
+            dy * Math.sin(cannonAngle);
 
-        const targetAngle = Math.atan2(dy, dx);
-
-        let difference = targetAngle - cannonAngle;
-
-        difference = Math.atan2(
-            Math.sin(difference),
-            Math.cos(difference)
-        );
+        const perpendicular =
+            Math.abs(
+                dx * Math.sin(cannonAngle) -
+                dy * Math.cos(cannonAngle)
+            );
 
         if (
-            Math.abs(difference) < 0.13 &&
-            distance < 260
+            projection >= 0 &&
+            projection <= beamLength &&
+            perpendicular <= beamWidth
         ) {
 
             target.element.remove();
@@ -159,8 +175,6 @@ function firePulse() {
             score += 10;
 
             updateDisplay();
-
-            break;
         }
     }
 }

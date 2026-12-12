@@ -285,3 +285,20 @@ button:active {
         animation: none;
     }
 }
+/* ===== COMMIT 03: LASER BEAM EFFECT ===== */
+
+.laser-beam {
+    animation: laserFlash 0.18s ease-out forwards;
+    filter: drop-shadow(0 0 8px #39e6ff);
+    pointer-events: none;
+}
+
+@keyframes laserFlash {
+    0% {
+        opacity: 1;
+    }
+
+    100% {
+        opacity: 0;
+    }
+}

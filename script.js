@@ -13,6 +13,11 @@ const restartButton = document.getElementById("restart-button");
 
 const gameMessage = document.getElementById("game-message");
 
+// Power-up buttons
+const shieldButton = document.getElementById("shield-button");
+const rapidFireButton = document.getElementById("rapid-fire-button");
+const doublePointsButton = document.getElementById("double-points-button");
+
 // Game variables
 let score = 0;
 let level = 1;
@@ -139,6 +144,11 @@ function aimCannon(event) {
 const FIRE_COOLDOWN = 300;
 let lastFireTime = 0;
 
+// Power-up states
+let shieldActive = false;
+let rapidFireActive = false;
+let doublePointsActive = false;
+
 function firePulse() {
 
     if (!gameRunning || gamePaused || gameOver) return;
@@ -146,7 +156,9 @@ function firePulse() {
     // Firing cooldown
     const now = Date.now();
 
-    if (now - lastFireTime < FIRE_COOLDOWN) return;
+  const currentCooldown = rapidFireActive ? 100 : FIRE_COOLDOWN;
+
+if (now - lastFireTime < currentCooldown) return;
 
     lastFireTime = now;
 
@@ -236,6 +248,61 @@ function firePulse() {
         }
     }
 }
+// Activate Shield Power-Up
+function activateShield() {
+
+    if (!gameRunning || gamePaused || gameOver || shieldActive) {
+        return;
+    }
+
+    shieldActive = true;
+
+    shieldButton.disabled = true;
+    shieldButton.textContent = "🛡️ SHIELD ACTIVE";
+
+    gameMessage.textContent = "SHIELD ACTIVATED!";
+
+    setTimeout(() => {
+
+        shieldActive = false;
+
+        shieldButton.disabled = false;
+        shieldButton.textContent = "🛡️ SHIELD";
+
+        if (gameRunning && !gamePaused) {
+            gameMessage.textContent = "DEFEND THE CORE!";
+        }
+
+    }, 5000);
+}
+
+// Activate Rapid Fire Power-Up
+function activateRapidFire() {
+
+    if (!gameRunning || gamePaused || gameOver || rapidFireActive) {
+        return;
+    }
+
+    rapidFireActive = true;
+
+    rapidFireButton.disabled = true;
+    rapidFireButton.textContent = "⚡ RAPID FIRE ACTIVE";
+
+    gameMessage.textContent = "RAPID FIRE ACTIVATED!";
+
+    setTimeout(() => {
+
+        rapidFireActive = false;
+
+        rapidFireButton.disabled = false;
+        rapidFireButton.textContent = "⚡ RAPID FIRE";
+
+        if (gameRunning && !gamePaused) {
+            gameMessage.textContent = "DEFEND THE CORE!";
+        }
+
+    }, 5000);
+}
 
 // Move incoming targets
 function updateTargets() {
@@ -254,23 +321,26 @@ function updateTargets() {
 
         const distance = Math.sqrt(dx * dx + dy * dy);
 
-        if (distance < 35) {
+       if (distance < 35) {
 
-            target.element.remove();
+    target.element.remove();
 
-            targets.splice(i, 1);
+    targets.splice(i, 1);
 
-            lives--;
+    if (!shieldActive) {
 
-            updateDisplay();
+        lives--;
 
-            if (lives <= 0) {
-                endGame();
-                return;
-            }
+        updateDisplay();
 
-            continue;
+        if (lives <= 0) {
+            endGame();
+            return;
         }
+    }
+
+    continue;
+}
 
         // Different speed for each target
         const baseSpeed = 0.6 + (level - 1)* 0.2;
@@ -446,6 +516,6 @@ document.addEventListener("keydown", (event) => {
         pauseGame();
     }
 });
-
+shieldButton.addEventListener("click",activateShield);
 // Initial display
 updateDisplay();

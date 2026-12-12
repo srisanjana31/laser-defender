@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Laser Defender</title>
+
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+
+<body>
+
+    <div class="game-container">
+
+        <header class="game-header">
+            <h1>LASER DEFENDER</h1>
+            <p>G0104 : ARCADE DEFENSE SYSTEM</p>
+        </header>
+
+        <main class="game-area">
+
+            <div class="game-info">
+                <div class="score-box">
+                    <span>SCORE</span>
+                    <h2 id="score">0</h2>
+                </div>
+
+                <div class="level-box">
+                    <span>LEVEL</span>
+                    <h2 id="level">1</h2>
+                </div>
+
+                <div class="lives-box">
+                    <span>LIVES</span>
+                    <h2 id="lives">3</h2>
+                </div>
+            </div>
+
+            <div class="arena" id="arena">
+                <div class="cannon" id="cannon">
+                    <div class="cannon-barrel"></div>
+                    <div class="cannon-center"></div>
+                </div>
+            </div>
+
+            <div class="game-controls">
+                <button id="start-button">START GAME</button>
+                <button id="pause-button">PAUSE</button>
+                <button id="restart-button">RESTART</button>
+            </div>
+
+            <p id="game-message">READY TO DEFEND?</p>
+
+        </main>
+
+        <footer>
+            <p>PROTECT THE CORE. DEFEND THE ARENA.</p>
+        </footer>
+
+    </div>
+
+</body>
+</html>

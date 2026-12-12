@@ -1,0 +1,359 @@
+// LASER DEFENDER - G0104
+
+const arena = document.getElementById("arena");
+const cannon = document.getElementById("cannon");
+
+const scoreText = document.getElementById("score");
+const levelText = document.getElementById("level");
+const livesText = document.getElementById("lives");
+
+const startButton = document.getElementById("start-button");
+const pauseButton = document.getElementById("pause-button");
+const restartButton = document.getElementById("restart-button");
+
+const gameMessage = document.getElementById("game-message");
+
+// Game variables
+let score = 0;
+let level = 1;
+let lives = 3;
+
+let cannonAngle = 0;
+
+let targets = [];
+
+let gameRunning = false;
+let gamePaused = false;
+let gameOver = false;
+
+let gameLoop;
+let spawnLoop;
+
+// Create a target
+function createTarget() {
+
+    if (!gameRunning || gamePaused || gameOver) return;
+
+    const target = document.createElement("div");
+
+    target.className = "target";
+
+    const width = arena.clientWidth;
+    const height = arena.clientHeight;
+
+    const side = Math.floor(Math.random() * 4);
+
+    let x, y;
+
+    if (side === 0) {
+        x = Math.random() * width;
+        y = 5;
+    } else if (side === 1) {
+        x = width - 5;
+        y = Math.random() * height;
+    } else if (side === 2) {
+        x = Math.random() * width;
+        y = height - 5;
+    } else {
+        x = 5;
+        y = Math.random() * height;
+    }
+
+    target.style.position = "absolute";
+    target.style.width = "22px";
+    target.style.height = "22px";
+    target.style.borderRadius = "50%";
+    target.style.background = "#ff477e";
+    target.style.boxShadow = "0 0 15px #ff477e";
+
+    arena.appendChild(target);
+
+    targets.push({
+        element: target,
+        x: x,
+        y: y
+    });
+}
+
+// Rotate the cannon
+function rotateCannon(angle) {
+
+    cannonAngle = angle;
+
+    cannon.style.transform =
+        `translate(-50%, -50%) rotate(${angle}rad)`;
+}
+
+// Aim towards pointer or touch position
+function aimCannon(event) {
+
+    const rect = arena.getBoundingClientRect();
+
+    const centerX = rect.width / 2;
+    const centerY = rect.height / 2;
+
+    const mouseX = event.clientX - rect.left;
+    const mouseY = event.clientY - rect.top;
+
+    const angle = Math.atan2(
+        mouseY - centerY,
+        mouseX - centerX
+    );
+
+    rotateCannon(angle);
+}
+
+// Fire an energy pulse
+function firePulse() {
+
+    if (!gameRunning || gamePaused || gameOver) return;
+
+    const centerX = arena.clientWidth / 2;
+    const centerY = arena.clientHeight / 2;
+
+    const beam = document.createElement("div");
+
+    beam.style.position = "absolute";
+    beam.style.left = centerX + "px";
+    beam.style.top = centerY + "px";
+    beam.style.width = "260px";
+    beam.style.height = "4px";
+    beam.style.background = "#39e6ff";
+    beam.style.boxShadow = "0 0 15px #39e6ff";
+    beam.style.transformOrigin = "left center";
+    beam.style.transform = `rotate(${cannonAngle}rad)`;
+    beam.style.zIndex = "3";
+
+    arena.appendChild(beam);
+
+    setTimeout(() => beam.remove(), 120);
+
+    // Check whether an energy target is in the pulse path
+    for (let i = targets.length - 1; i >= 0; i--) {
+
+        const target = targets[i];
+
+        const dx = target.x - centerX;
+        const dy = target.y - centerY;
+
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        const targetAngle = Math.atan2(dy, dx);
+
+        let difference = targetAngle - cannonAngle;
+
+        difference = Math.atan2(
+            Math.sin(difference),
+            Math.cos(difference)
+        );
+
+        if (
+            Math.abs(difference) < 0.13 &&
+            distance < 260
+        ) {
+
+            target.element.remove();
+
+            targets.splice(i, 1);
+
+            score += 10;
+
+            updateDisplay();
+
+            break;
+        }
+    }
+}
+
+// Move incoming targets
+function updateTargets() {
+
+    if (!gameRunning || gamePaused || gameOver) return;
+
+    const centerX = arena.clientWidth / 2;
+    const centerY = arena.clientHeight / 2;
+
+    for (let i = targets.length - 1; i >= 0; i--) {
+
+        const target = targets[i];
+
+        const dx = centerX - target.x;
+        const dy = centerY - target.y;
+
+        const distance = Math.sqrt(dx * dx + dy * dy);
+
+        if (distance < 35) {
+
+            target.element.remove();
+
+            targets.splice(i, 1);
+
+            lives--;
+
+            updateDisplay();
+
+            if (lives <= 0) {
+                endGame();
+                return;
+            }
+
+            continue;
+        }
+
+        const speed = 0.6 + level * 0.12;
+
+        target.x += (dx / distance) * speed;
+        target.y += (dy / distance) * speed;
+
+        target.element.style.left =
+            (target.x - 11) + "px";
+
+        target.element.style.top =
+            (target.y - 11) + "px";
+    }
+}
+
+// Update score and status
+function updateDisplay() {
+
+    scoreText.textContent = score;
+    levelText.textContent = level;
+    livesText.textContent = lives;
+
+    const newLevel = Math.floor(score / 100) + 1;
+
+    if (newLevel > level && newLevel <= 5) {
+
+        level = newLevel;
+
+        gameMessage.textContent =
+            "LEVEL " + level + " UNLOCKED!";
+    }
+}
+
+// Start game
+function startGame() {
+
+    if (gameOver) {
+        resetGame();
+    }
+
+    if (gameRunning) return;
+
+    gameRunning = true;
+    gamePaused = false;
+
+    gameMessage.textContent = "DEFEND THE CORE!";
+
+    startButton.textContent = "GAME STARTED";
+    pauseButton.textContent = "PAUSE";
+
+    gameLoop = setInterval(updateTargets, 20);
+
+    spawnLoop = setInterval(
+        createTarget,
+        Math.max(450, 1400 - level * 150)
+    );
+}
+
+// Pause game
+function pauseGame() {
+
+    if (!gameRunning || gameOver) return;
+
+    gamePaused = !gamePaused;
+
+    if (gamePaused) {
+
+        clearInterval(gameLoop);
+        clearInterval(spawnLoop);
+
+        gameMessage.textContent = "GAME PAUSED";
+        pauseButton.textContent = "RESUME";
+
+    } else {
+
+        gameLoop = setInterval(updateTargets, 20);
+
+        spawnLoop = setInterval(
+            createTarget,
+            Math.max(450, 1400 - level * 150)
+        );
+
+        gameMessage.textContent = "DEFEND THE CORE!";
+        pauseButton.textContent = "PAUSE";
+    }
+}
+
+// Game over
+function endGame() {
+
+    gameRunning = false;
+    gameOver = true;
+
+    clearInterval(gameLoop);
+    clearInterval(spawnLoop);
+
+    gameMessage.textContent =
+        "GAME OVER! FINAL SCORE: " + score;
+
+    startButton.textContent = "PLAY AGAIN";
+    pauseButton.textContent = "PAUSE";
+}
+
+// Reset game
+function resetGame() {
+
+    clearInterval(gameLoop);
+    clearInterval(spawnLoop);
+
+    targets.forEach(target => target.element.remove());
+
+    targets = [];
+
+    score = 0;
+    level = 1;
+    lives = 3;
+
+    gameRunning = false;
+    gamePaused = false;
+    gameOver = false;
+
+    rotateCannon(0);
+
+    updateDisplay();
+
+    gameMessage.textContent = "READY TO DEFEND?";
+
+    startButton.textContent = "START GAME";
+    pauseButton.textContent = "PAUSE";
+}
+
+// Event listeners
+startButton.addEventListener("click", startGame);
+
+pauseButton.addEventListener("click", pauseGame);
+
+restartButton.addEventListener("click", resetGame);
+
+arena.addEventListener("pointermove", aimCannon);
+
+arena.addEventListener("pointerdown", (event) => {
+    aimCannon(event);
+    firePulse();
+});
+
+document.addEventListener("keydown", (event) => {
+
+    if (event.code === "Space") {
+        event.preventDefault();
+        firePulse();
+    }
+
+    if (event.key === "Escape") {
+        pauseGame();
+    }
+});
+
+// Initial display
+updateDisplay();

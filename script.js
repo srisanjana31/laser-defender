@@ -24,7 +24,6 @@ let level = 1;
 let lives = 3;
 
 let cannonAngle = 0;
-
 let targets = [];
 
 let gameRunning = false;
@@ -33,6 +32,41 @@ let gameOver = false;
 
 let gameLoop;
 let spawnLoop;
+
+// Power-up settings
+const POWER_UP_DURATION = 5000;
+const POWER_UP_COOLDOWN = 10000;
+
+const FIRE_COOLDOWN = 300;
+let lastFireTime = 0;
+
+const powerUps = {
+    shield: false,
+    rapidFire: false,
+    doublePoints: false
+};
+
+let powerUpTimers = {};
+let cooldownIntervals = {};
+
+// Power-up button information
+const powerUpButtons = {
+    shield: {
+        button: shieldButton,
+        normal: "🛡️ SHIELD",
+        active: "🛡️ SHIELD ACTIVE"
+    },
+    rapidFire: {
+        button: rapidFireButton,
+        normal: "⚡ RAPID FIRE",
+        active: "⚡ RAPID FIRE ACTIVE"
+    },
+    doublePoints: {
+        button: doublePointsButton,
+        normal: "💥 DOUBLE POINTS",
+        active: "💥 DOUBLE POINTS ACTIVE"
+    }
+};
 
 // Create a target
 function createTarget() {
@@ -62,7 +96,6 @@ function createTarget() {
         y = Math.random() * height;
     }
 
-    // Random target type
     const type = Math.floor(Math.random() * 3);
 
     let targetData = {};
@@ -141,24 +174,17 @@ function aimCannon(event) {
 }
 
 // Fire an energy pulse
-const FIRE_COOLDOWN = 300;
-let lastFireTime = 0;
-
-// Power-up states
-let shieldActive = false;
-let rapidFireActive = false;
-let doublePointsActive = false;
-
 function firePulse() {
 
     if (!gameRunning || gamePaused || gameOver) return;
 
-    // Firing cooldown
     const now = Date.now();
 
-  const currentCooldown = rapidFireActive ? 100 : FIRE_COOLDOWN;
+    const currentCooldown = powerUps.rapidFire
+        ? 100
+        : FIRE_COOLDOWN;
 
-if (now - lastFireTime < currentCooldown) return;
+    if (now - lastFireTime < currentCooldown) return;
 
     lastFireTime = now;
 
@@ -168,7 +194,6 @@ if (now - lastFireTime < currentCooldown) return;
     const beamLength = 260;
     const beamWidth = 14;
 
-    // Create laser beam
     const beam = document.createElement("div");
 
     beam.className = "laser-beam";
@@ -188,7 +213,6 @@ if (now - lastFireTime < currentCooldown) return;
 
     setTimeout(() => beam.remove(), 180);
 
-    // Detect targets along the laser beam
     for (let i = targets.length - 1; i >= 0; i--) {
 
         const target = targets[i];
@@ -212,7 +236,6 @@ if (now - lastFireTime < currentCooldown) return;
             perpendicular <= beamWidth
         ) {
 
-            // Explosion effect
             const hitEffect = document.createElement("div");
 
             hitEffect.className = "hit-effect";
@@ -221,11 +244,8 @@ if (now - lastFireTime < currentCooldown) return;
 
             arena.appendChild(hitEffect);
 
-            setTimeout(() => {
-                hitEffect.remove();
-            }, 350);
+            setTimeout(() => hitEffect.remove(), 350);
 
-            // Reduce target health
             target.health--;
 
             if (target.health <= 0) {
@@ -234,74 +254,106 @@ if (now - lastFireTime < currentCooldown) return;
 
                 targets.splice(i, 1);
 
-                score += target.points;
+                const pointsEarned = powerUps.doublePoints
+                    ? target.points * 2
+                    : target.points;
+
+                score += pointsEarned;
 
                 updateDisplay();
 
             } else {
 
-                // Show damage on armored target
                 target.element.style.background = "#ffffff";
                 target.element.style.boxShadow = "0 0 20px #ffffff";
-
             }
         }
     }
 }
-// Activate Shield Power-Up
-function activateShield() {
 
-    if (!gameRunning || gamePaused || gameOver || shieldActive) {
-        return;
-    }
+// Activate a power-up
+function activatePowerUp(name) {
 
-    shieldActive = true;
+    if (!gameRunning || gamePaused || gameOver) return;
 
-    shieldButton.disabled = true;
-    shieldButton.textContent = "🛡️ SHIELD ACTIVE";
+    if (powerUps[name]) return;
 
-    gameMessage.textContent = "SHIELD ACTIVATED!";
+    const details = powerUpButtons[name];
 
-    setTimeout(() => {
+    if (details.button.disabled) return;
 
-        shieldActive = false;
+    powerUps[name] = true;
 
-        shieldButton.disabled = false;
-        shieldButton.textContent = "🛡️ SHIELD";
+    details.button.disabled = true;
+    details.button.textContent = details.active;
+
+    gameMessage.textContent =
+        name.replace(/([A-Z])/g, " $1").toUpperCase()
+        + " ACTIVATED!";
+
+    // End the active effect
+    powerUpTimers[name] = setTimeout(() => {
+
+        powerUps[name] = false;
 
         if (gameRunning && !gamePaused) {
             gameMessage.textContent = "DEFEND THE CORE!";
         }
 
-    }, 5000);
+        startPowerUpCooldown(name);
+
+    }, POWER_UP_DURATION);
 }
 
-// Activate Rapid Fire Power-Up
-function activateRapidFire() {
+// Start visible cooldown countdown
+function startPowerUpCooldown(name) {
 
-    if (!gameRunning || gamePaused || gameOver || rapidFireActive) {
-        return;
+    const details = powerUpButtons[name];
+
+    const endTime = Date.now() + POWER_UP_COOLDOWN;
+
+    function updateCountdown() {
+
+        const remaining = Math.max(
+            0,
+            Math.ceil((endTime - Date.now()) / 1000)
+        );
+
+        if (remaining > 0) {
+
+            details.button.textContent =
+                `COOLDOWN: ${remaining}`;
+
+        } else {
+
+            clearInterval(cooldownIntervals[name]);
+
+            delete cooldownIntervals[name];
+
+            details.button.disabled = false;
+            details.button.textContent = details.normal;
+        }
     }
 
-    rapidFireActive = true;
+    updateCountdown();
 
-    rapidFireButton.disabled = true;
-    rapidFireButton.textContent = "⚡ RAPID FIRE ACTIVE";
+    cooldownIntervals[name] = setInterval(
+        updateCountdown,
+        250
+    );
+}
 
-    gameMessage.textContent = "RAPID FIRE ACTIVATED!";
+// Individual power-up functions
+function activateShield() {
+    activatePowerUp("shield");
+}
 
-    setTimeout(() => {
+function activateRapidFire() {
+    activatePowerUp("rapidFire");
+}
 
-        rapidFireActive = false;
-
-        rapidFireButton.disabled = false;
-        rapidFireButton.textContent = "⚡ RAPID FIRE";
-
-        if (gameRunning && !gamePaused) {
-            gameMessage.textContent = "DEFEND THE CORE!";
-        }
-
-    }, 5000);
+function activateDoublePoints() {
+    activatePowerUp("doublePoints");
 }
 
 // Move incoming targets
@@ -321,29 +373,28 @@ function updateTargets() {
 
         const distance = Math.sqrt(dx * dx + dy * dy);
 
-       if (distance < 35) {
+        if (distance < 35) {
 
-    target.element.remove();
+            target.element.remove();
 
-    targets.splice(i, 1);
+            targets.splice(i, 1);
 
-    if (!shieldActive) {
+            if (!powerUps.shield) {
 
-        lives--;
+                lives--;
 
-        updateDisplay();
+                updateDisplay();
 
-        if (lives <= 0) {
-            endGame();
-            return;
+                if (lives <= 0) {
+                    endGame();
+                    return;
+                }
+            }
+
+            continue;
         }
-    }
 
-    continue;
-}
-
-        // Different speed for each target
-        const baseSpeed = 0.6 + (level - 1)* 0.2;
+        const baseSpeed = 0.6 + (level - 1) * 0.2;
 
         const speed = baseSpeed * target.speed;
 
@@ -361,24 +412,25 @@ function updateTargets() {
 // Update score and status
 function updateDisplay() {
 
+    const newLevel = Math.floor(score / 100) + 1;
+
+    if (newLevel > level && newLevel <= 5) {
+
+        level = newLevel;
+
+        gameMessage.textContent =
+            "LEVEL " + level + " UNLOCKED!";
+
+        if (gameRunning && !gamePaused) {
+            updateSpawnRate();
+        }
+    }
+
     scoreText.textContent = score;
     levelText.textContent = level;
     livesText.textContent = lives;
-
-    const newLevel = Math.floor(score / 100) + 1;
-
-  if (newLevel > level && newLevel <= 5) {
-
-    level = newLevel;
-
-    gameMessage.textContent =
-        "LEVEL " + level + " UNLOCKED!";
-
-    if (gameRunning && !gamePaused) {
-        updateSpawnRate();
-    }
 }
-}
+
 // Update target spawning speed
 function updateSpawnRate() {
 
@@ -409,16 +461,9 @@ function startGame() {
     startButton.textContent = "GAME STARTED";
     pauseButton.textContent = "PAUSE";
 
-    // Target movement updates
     gameLoop = setInterval(updateTargets, 20);
 
-    // Dynamic target spawning
-    const spawnDelay = Math.max(
-        300,
-        1400 - (level - 1) * 180
-    );
-
-    spawnLoop = setInterval(createTarget, spawnDelay);
+    updateSpawnRate();
 }
 
 // Pause game
@@ -463,11 +508,38 @@ function endGame() {
     pauseButton.textContent = "PAUSE";
 }
 
+// Reset power-ups
+function resetPowerUps() {
+
+    Object.keys(powerUpTimers).forEach(name => {
+        clearTimeout(powerUpTimers[name]);
+    });
+
+    Object.keys(cooldownIntervals).forEach(name => {
+        clearInterval(cooldownIntervals[name]);
+    });
+
+    powerUpTimers = {};
+    cooldownIntervals = {};
+
+    Object.keys(powerUps).forEach(name => {
+
+        powerUps[name] = false;
+
+        const details = powerUpButtons[name];
+
+        details.button.disabled = false;
+        details.button.textContent = details.normal;
+    });
+}
+
 // Reset game
 function resetGame() {
 
     clearInterval(gameLoop);
     clearInterval(spawnLoop);
+
+    resetPowerUps();
 
     targets.forEach(target => target.element.remove());
 
@@ -480,6 +552,8 @@ function resetGame() {
     gameRunning = false;
     gamePaused = false;
     gameOver = false;
+
+    lastFireTime = 0;
 
     rotateCannon(0);
 
@@ -516,6 +590,13 @@ document.addEventListener("keydown", (event) => {
         pauseGame();
     }
 });
-shieldButton.addEventListener("click",activateShield);
+
+// Power-up event listeners
+shieldButton.addEventListener("click", activateShield);
+
+rapidFireButton.addEventListener("click", activateRapidFire);
+
+doublePointsButton.addEventListener("click", activateDoublePoints);
+
 // Initial display
 updateDisplay();

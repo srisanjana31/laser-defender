@@ -168,6 +168,18 @@ function firePulse() {
             perpendicular <= beamWidth
         ) {
 
+            const hitEffect = document.createElement("div");
+
+hitEffect.className = "hit-effect";
+
+hitEffect.style.left = target.x + "px";
+hitEffect.style.top = target.y + "px";
+
+arena.appendChild(hitEffect);
+
+setTimeout(() => {
+    hitEffect.remove();
+}, 350);
             target.element.remove();
 
             targets.splice(i, 1);

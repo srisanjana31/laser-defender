@@ -302,3 +302,30 @@ button:active {
         opacity: 0;
     }
 }
+/* TARGET EXPLOSION EFFECT */
+
+.hit-effect {
+    position: absolute;
+    width: 35px;
+    height: 35px;
+    border: 3px solid #ffffff;
+    border-radius: 50%;
+    background: rgba(57, 230, 255, 0.5);
+    transform: translate(-50%, -50%);
+    box-shadow: 0 0 20px #39e6ff;
+    animation: hitAnimation 0.35s ease-out forwards;
+    pointer-events: none;
+    z-index: 4;
+}
+
+@keyframes hitAnimation {
+    0% {
+        transform: translate(-50%, -50%) scale(0.3);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translate(-50%, -50%) scale(2);
+        opacity: 0;
+    }
+}

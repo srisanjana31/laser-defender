@@ -33,6 +33,18 @@ let gameOver = false;
 let gameLoop;
 let spawnLoop;
 
+// Boss battle variables
+let boss = null;
+let bossHealthFill = null;
+let bossHealthText = null;
+let bossHealthContainer = null;
+
+const BOSS_LEVELS = [3, 5];
+const BOSS_MAX_HEALTH = 8;
+const BOSS_BONUS_POINTS = 100;
+
+let bossTriggeredLevels = [];
+
 // Power-up settings
 const POWER_UP_DURATION = 5000;
 const POWER_UP_COOLDOWN = 10000;
@@ -71,7 +83,7 @@ const powerUpButtons = {
 // Create a target
 function createTarget() {
 
-    if (!gameRunning || gamePaused || gameOver) return;
+    if (!gameRunning || gamePaused || gameOver || boss) return;
 
     const target = document.createElement("div");
 
@@ -145,6 +157,224 @@ function createTarget() {
     });
 }
 
+// Create boss health bar
+function createBossHealthBar() {
+
+    bossHealthContainer = document.createElement("div");
+
+    bossHealthContainer.style.position = "absolute";
+    bossHealthContainer.style.top = "15px";
+    bossHealthContainer.style.left = "50%";
+    bossHealthContainer.style.transform = "translateX(-50%)";
+    bossHealthContainer.style.width = "70%";
+    bossHealthContainer.style.maxWidth = "350px";
+    bossHealthContainer.style.padding = "8px";
+    bossHealthContainer.style.background = "#160d25";
+    bossHealthContainer.style.border = "2px solid #ff477e";
+    bossHealthContainer.style.borderRadius = "8px";
+    bossHealthContainer.style.zIndex = "10";
+    bossHealthContainer.style.textAlign = "center";
+
+    const bossTitle = document.createElement("div");
+
+    bossTitle.textContent = "👾 BOSS HEALTH";
+
+    bossTitle.style.color = "#ff477e";
+    bossTitle.style.fontWeight = "bold";
+    bossTitle.style.marginBottom = "6px";
+
+    const healthBackground = document.createElement("div");
+
+    healthBackground.style.width = "100%";
+    healthBackground.style.height = "12px";
+    healthBackground.style.background = "#444";
+    healthBackground.style.borderRadius = "10px";
+    healthBackground.style.overflow = "hidden";
+
+    bossHealthFill = document.createElement("div");
+
+    bossHealthFill.style.width = "100%";
+    bossHealthFill.style.height = "100%";
+    bossHealthFill.style.background = "#ff477e";
+    bossHealthFill.style.transition = "width 0.2s";
+
+    bossHealthText = document.createElement("div");
+
+    bossHealthText.textContent =
+        BOSS_MAX_HEALTH + " / " + BOSS_MAX_HEALTH;
+
+    bossHealthText.style.color = "#ffffff";
+    bossHealthText.style.fontSize = "12px";
+    bossHealthText.style.marginTop = "4px";
+
+    healthBackground.appendChild(bossHealthFill);
+
+    bossHealthContainer.append(
+        bossTitle,
+        healthBackground,
+        bossHealthText
+    );
+
+    arena.appendChild(bossHealthContainer);
+}
+
+// Start boss battle
+function startBossBattle() {
+
+    if (boss || bossTriggeredLevels.includes(level)) return;
+
+    bossTriggeredLevels.push(level);
+
+    clearInterval(spawnLoop);
+
+    // Remove remaining normal targets
+    targets.forEach(target => target.element.remove());
+
+    targets = [];
+
+    const centerX = arena.clientWidth / 2;
+
+    const bossElement = document.createElement("div");
+
+    bossElement.className = "boss-target";
+
+    bossElement.style.position = "absolute";
+    bossElement.style.width = "68px";
+    bossElement.style.height = "68px";
+    bossElement.style.borderRadius = "50%";
+    bossElement.style.background = "#8b24c9";
+    bossElement.style.border = "4px solid #ff477e";
+    bossElement.style.boxShadow =
+        "0 0 20px #ff477e, 0 0 40px #8b24c9";
+
+    bossElement.style.display = "flex";
+    bossElement.style.alignItems = "center";
+    bossElement.style.justifyContent = "center";
+    bossElement.style.fontSize = "32px";
+    bossElement.textContent = "👾";
+
+    arena.appendChild(bossElement);
+
+    boss = {
+        element: bossElement,
+        x: centerX,
+        y: 75,
+        health: BOSS_MAX_HEALTH,
+        maxHealth: BOSS_MAX_HEALTH,
+        speed: 0.3 + level * 0.03
+    };
+
+    bossElement.style.left = (boss.x - 34) + "px";
+    bossElement.style.top = (boss.y - 34) + "px";
+
+    createBossHealthBar();
+
+    gameMessage.textContent = "⚠️ BOSS BATTLE! DEFEAT THE BOSS!";
+}
+
+// Update boss health display
+function updateBossHealth() {
+
+    if (!boss) return;
+
+    const percentage =
+        (boss.health / boss.maxHealth) * 100;
+
+    bossHealthFill.style.width = percentage + "%";
+
+    bossHealthText.textContent =
+        boss.health + " / " + boss.maxHealth;
+}
+
+// Remove boss elements
+function removeBoss() {
+
+    if (boss) {
+        boss.element.remove();
+    }
+
+    if (bossHealthContainer) {
+        bossHealthContainer.remove();
+    }
+
+    boss = null;
+    bossHealthFill = null;
+    bossHealthText = null;
+    bossHealthContainer = null;
+}
+
+// Move boss towards the core
+function updateBoss() {
+
+    if (!boss || !gameRunning || gamePaused || gameOver) return;
+
+    const centerX = arena.clientWidth / 2;
+    const centerY = arena.clientHeight / 2;
+
+    const dx = centerX - boss.x;
+    const dy = centerY - boss.y;
+
+    const distance = Math.sqrt(dx * dx + dy * dy);
+
+    if (distance < 45) {
+
+        removeBoss();
+
+        lives--;
+
+        updateDisplay();
+
+        if (lives <= 0) {
+            endGame();
+            return;
+        }
+
+        gameMessage.textContent = "BOSS ESCAPED! DEFEND THE CORE!";
+
+        updateSpawnRate();
+
+        return;
+    }
+
+    boss.x += (dx / distance) * boss.speed;
+    boss.y += (dy / distance) * boss.speed;
+
+    boss.element.style.left = (boss.x - 34) + "px";
+    boss.element.style.top = (boss.y - 34) + "px";
+}
+
+// Defeat boss
+function defeatBoss() {
+
+    if (!boss) return;
+
+    const defeatedBoss = boss.element;
+
+    defeatedBoss.remove();
+
+    if (bossHealthContainer) {
+        bossHealthContainer.remove();
+    }
+
+    boss = null;
+    bossHealthFill = null;
+    bossHealthText = null;
+    bossHealthContainer = null;
+
+    score += powerUps.doublePoints
+        ? BOSS_BONUS_POINTS * 2
+        : BOSS_BONUS_POINTS;
+
+    gameMessage.textContent =
+        "🏆 BOSS DEFEATED! BONUS POINTS!";
+
+    updateDisplay();
+
+    if (!boss && gameRunning && !gamePaused) {
+        updateSpawnRate();
+    }
+}
+
 // Rotate the cannon
 function rotateCannon(angle) {
 
@@ -213,6 +443,51 @@ function firePulse() {
 
     setTimeout(() => beam.remove(), 180);
 
+    // Check boss collision
+    if (boss) {
+
+        const dx = boss.x - centerX;
+        const dy = boss.y - centerY;
+
+        const projection =
+            dx * Math.cos(cannonAngle) +
+            dy * Math.sin(cannonAngle);
+
+        const perpendicular =
+            Math.abs(
+                dx * Math.sin(cannonAngle) -
+                dy * Math.cos(cannonAngle)
+            );
+
+        if (
+            projection >= 0 &&
+            projection <= beamLength &&
+            perpendicular <= 48
+        ) {
+
+            boss.health--;
+
+            const hitEffect = document.createElement("div");
+
+            hitEffect.className = "hit-effect";
+            hitEffect.style.left = boss.x + "px";
+            hitEffect.style.top = boss.y + "px";
+
+            arena.appendChild(hitEffect);
+
+            setTimeout(() => hitEffect.remove(), 350);
+
+            updateBossHealth();
+
+            if (boss && boss.health <= 0) {
+                defeatBoss();
+            }
+        }
+
+        return;
+    }
+
+    // Check normal target collisions
     for (let i = targets.length - 1; i >= 0; i--) {
 
         const target = targets[i];
@@ -265,7 +540,8 @@ function firePulse() {
             } else {
 
                 target.element.style.background = "#ffffff";
-                target.element.style.boxShadow = "0 0 20px #ffffff";
+                target.element.style.boxShadow =
+                    "0 0 20px #ffffff";
             }
         }
     }
@@ -291,7 +567,6 @@ function activatePowerUp(name) {
         name.replace(/([A-Z])/g, " $1").toUpperCase()
         + " ACTIVATED!";
 
-    // End the active effect
     powerUpTimers[name] = setTimeout(() => {
 
         powerUps[name] = false;
@@ -361,6 +636,12 @@ function updateTargets() {
 
     if (!gameRunning || gamePaused || gameOver) return;
 
+    // Update boss instead of normal targets
+    if (boss) {
+        updateBoss();
+        return;
+    }
+
     const centerX = arena.clientWidth / 2;
     const centerY = arena.clientHeight / 2;
 
@@ -412,16 +693,29 @@ function updateTargets() {
 // Update score and status
 function updateDisplay() {
 
-    const newLevel = Math.floor(score / 100) + 1;
+    const newLevel = Math.min(
+        Math.floor(score / 100) + 1,
+        5
+    );
 
-    if (newLevel > level && newLevel <= 5) {
+    if (newLevel > level) {
 
         level = newLevel;
 
         gameMessage.textContent =
             "LEVEL " + level + " UNLOCKED!";
 
-        if (gameRunning && !gamePaused) {
+        if (
+            BOSS_LEVELS.includes(level) &&
+            !bossTriggeredLevels.includes(level) &&
+            gameRunning &&
+            !gamePaused
+        ) {
+
+            startBossBattle();
+
+        } else if (gameRunning && !gamePaused) {
+
             updateSpawnRate();
         }
     }
@@ -435,6 +729,10 @@ function updateDisplay() {
 function updateSpawnRate() {
 
     clearInterval(spawnLoop);
+
+    if (boss || !gameRunning || gamePaused || gameOver) {
+        return;
+    }
 
     const spawnDelay = Math.max(
         300,
@@ -463,7 +761,17 @@ function startGame() {
 
     gameLoop = setInterval(updateTargets, 20);
 
-    updateSpawnRate();
+    if (
+        BOSS_LEVELS.includes(level) &&
+        !bossTriggeredLevels.includes(level)
+    ) {
+
+        startBossBattle();
+
+    } else {
+
+        updateSpawnRate();
+    }
 }
 
 // Pause game
@@ -487,7 +795,10 @@ function pauseGame() {
 
         updateSpawnRate();
 
-        gameMessage.textContent = "DEFEND THE CORE!";
+        gameMessage.textContent = boss
+            ? "⚠️ BOSS BATTLE! DEFEAT THE BOSS!"
+            : "DEFEND THE CORE!";
+
         pauseButton.textContent = "PAUSE";
     }
 }
@@ -541,6 +852,8 @@ function resetGame() {
 
     resetPowerUps();
 
+    removeBoss();
+
     targets.forEach(target => target.element.remove());
 
     targets = [];
@@ -548,6 +861,8 @@ function resetGame() {
     score = 0;
     level = 1;
     lives = 3;
+
+    bossTriggeredLevels = [];
 
     gameRunning = false;
     gamePaused = false;

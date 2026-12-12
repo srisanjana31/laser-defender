@@ -273,7 +273,7 @@ function updateTargets() {
         }
 
         // Different speed for each target
-        const baseSpeed = 0.6 + level * 0.12;
+        const baseSpeed = 0.6 + (level - 1)* 0.2;
 
         const speed = baseSpeed * target.speed;
 
@@ -297,13 +297,29 @@ function updateDisplay() {
 
     const newLevel = Math.floor(score / 100) + 1;
 
-    if (newLevel > level && newLevel <= 5) {
+  if (newLevel > level && newLevel <= 5) {
 
-        level = newLevel;
+    level = newLevel;
 
-        gameMessage.textContent =
-            "LEVEL " + level + " UNLOCKED!";
+    gameMessage.textContent =
+        "LEVEL " + level + " UNLOCKED!";
+
+    if (gameRunning && !gamePaused) {
+        updateSpawnRate();
     }
+}
+}
+// Update target spawning speed
+function updateSpawnRate() {
+
+    clearInterval(spawnLoop);
+
+    const spawnDelay = Math.max(
+        300,
+        1400 - (level - 1) * 180
+    );
+
+    spawnLoop = setInterval(createTarget, spawnDelay);
 }
 
 // Start game
@@ -323,12 +339,16 @@ function startGame() {
     startButton.textContent = "GAME STARTED";
     pauseButton.textContent = "PAUSE";
 
+    // Target movement updates
     gameLoop = setInterval(updateTargets, 20);
 
-    spawnLoop = setInterval(
-        createTarget,
-        Math.max(450, 1400 - level * 150)
+    // Dynamic target spawning
+    const spawnDelay = Math.max(
+        300,
+        1400 - (level - 1) * 180
     );
+
+    spawnLoop = setInterval(createTarget, spawnDelay);
 }
 
 // Pause game
@@ -350,10 +370,7 @@ function pauseGame() {
 
         gameLoop = setInterval(updateTargets, 20);
 
-        spawnLoop = setInterval(
-            createTarget,
-            Math.max(450, 1400 - level * 150)
-        );
+        updateSpawnRate();
 
         gameMessage.textContent = "DEFEND THE CORE!";
         pauseButton.textContent = "PAUSE";

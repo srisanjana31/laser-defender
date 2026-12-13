@@ -23,7 +23,9 @@ const gameMessage = document.getElementById("game-message");
 const shieldButton = document.getElementById("shield-button");
 const rapidFireButton = document.getElementById("rapid-fire-button");
 const doublePointsButton = document.getElementById("double-points-button");
+const soundButton = document.getElementById("sound-button");
 const fireButton = document.getElementById("fire-button");
+
 
 // ==============================
 // GAME VARIABLES
@@ -49,6 +51,13 @@ let gameRunning = false;
 let gamePaused = false;
 let gameOver = false;
 let gameWon = false;
+
+// SOUND SYSTEM
+
+let soundEnabled = true;
+let audioContext = null;
+let musicInterval = null;
+let musicNote = 0;
 
 let gameLoop = null;
 let spawnLoop = null;
@@ -95,6 +104,7 @@ const powerUpButtons = {
         normal: "💥 DOUBLE POINTS",
         active: "💥 DOUBLE POINTS ACTIVE"
     }
+    
 };
 
 // ==============================
@@ -1077,6 +1087,116 @@ function updateSpawnRate() {
 }
 
 // ==============================
+// SOUND SYSTEM
+// ==============================
+
+function initializeAudio() {
+
+    if (!audioContext) {
+        const AudioContextClass =
+            window.AudioContext || window.webkitAudioContext;
+
+        if (!AudioContextClass) return;
+
+        audioContext = new AudioContextClass();
+    }
+
+    if (audioContext.state === "suspended") {
+        audioContext.resume();
+    }
+}
+
+function playTone(frequency, duration, type = "sine", volume = 0.08) {
+
+    if (!soundEnabled) return;
+
+    initializeAudio();
+
+    if (!audioContext) return;
+
+    const oscillator = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+
+    oscillator.type = type;
+    oscillator.frequency.value = frequency;
+
+    gain.gain.setValueAtTime(volume, audioContext.currentTime);
+    gain.gain.exponentialRampToValueAtTime(
+        0.001,
+        audioContext.currentTime + duration
+    );
+
+    oscillator.connect(gain);
+    gain.connect(audioContext.destination);
+
+    oscillator.start();
+    oscillator.stop(audioContext.currentTime + duration);
+}
+
+function playLaserSound() {
+    playTone(700, 0.12, "sawtooth", 0.035);
+}
+
+function playTargetSound() {
+    playTone(950, 0.15, "sine", 0.06);
+    setTimeout(() => playTone(1250, 0.12), 70);
+}
+
+function playBossSound() {
+    playTone(130, 0.5, "square", 0.07);
+    setTimeout(() => playTone(90, 0.6, "square", 0.07), 250);
+}
+
+function playWaveSound() {
+    playTone(500, 0.15);
+    setTimeout(() => playTone(700, 0.15), 150);
+    setTimeout(() => playTone(900, 0.25), 300);
+}
+
+function startBackgroundMusic() {
+
+    if (!soundEnabled || musicInterval) return;
+
+    initializeAudio();
+
+    if (!audioContext) return;
+
+    const notes = [220, 261, 330, 294, 261, 196];
+
+    musicInterval = setInterval(() => {
+
+        if (!soundEnabled || gamePaused || !gameRunning) return;
+
+        playTone(notes[musicNote], 0.3, "triangle", 0.025);
+
+        musicNote = (musicNote + 1) % notes.length;
+
+    }, 400);
+}
+
+function stopBackgroundMusic() {
+
+    clearInterval(musicInterval);
+    musicInterval = null;
+}
+
+function toggleSound() {
+
+    soundEnabled = !soundEnabled;
+
+    soundButton.textContent = soundEnabled
+        ? "🔊 SOUND: ON"
+        : "🔇 SOUND: OFF";
+
+    if (soundEnabled && gameRunning && !gamePaused) {
+        initializeAudio();
+        startBackgroundMusic();
+    } else {
+        stopBackgroundMusic();
+    }
+}
+
+// ==============================
 // START GAME
 // ==============================
 
@@ -1308,6 +1428,7 @@ document.addEventListener("keydown", event => {
 shieldButton.addEventListener("click", activateShield);
 rapidFireButton.addEventListener("click", activateRapidFire);
 doublePointsButton.addEventListener("click", activateDoublePoints);
+soundButton.addEventListener("click",toggleSound);
 
 // ==============================
 // INITIAL DISPLAY

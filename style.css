@@ -471,3 +471,34 @@ button:active {
     font-size: 24px;
     text-shadow: 0 0 12px #39e6ff;
 }
+/* MOBILE FIRE CONTROLS */
+
+.mobile-controls {
+    display: flex;
+    justify-content: center;
+    margin-top: 15px;
+}
+
+#fire-button {
+    width: 150px;
+    padding: 16px;
+    background: #ff477e;
+    color: white;
+    border: 2px solid #ff8aaa;
+    border-radius: 12px;
+    font-size: 18px;
+    font-weight: bold;
+    box-shadow: 0 0 15px rgba(255, 71, 126, 0.5);
+    touch-action: none;
+}
+
+#fire-button:active {
+    background: #ff174f;
+    transform: scale(0.95);
+}
+
+@media (min-width: 768px) {
+    .mobile-controls {
+        display: none;
+    }
+}

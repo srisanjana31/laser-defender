@@ -23,6 +23,7 @@ const gameMessage = document.getElementById("game-message");
 const shieldButton = document.getElementById("shield-button");
 const rapidFireButton = document.getElementById("rapid-fire-button");
 const doublePointsButton = document.getElementById("double-points-button");
+const fireButton = document.getElementById("fire-button");
 
 // ==============================
 // GAME VARIABLES
@@ -1284,6 +1285,11 @@ arena.addEventListener("pointermove", aimCannon);
 arena.addEventListener("pointerdown", event => {
 
     aimCannon(event);
+    firePulse();
+});
+
+fireButton.addEventListener("pointerdown", event => {
+    event.preventDefault();
     firePulse();
 });
 

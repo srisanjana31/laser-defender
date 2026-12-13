@@ -25,6 +25,14 @@ const rapidFireButton = document.getElementById("rapid-fire-button");
 const doublePointsButton = document.getElementById("double-points-button");
 const soundButton = document.getElementById("sound-button");
 const fireButton = document.getElementById("fire-button");
+const instructionsButton =
+    document.getElementById("instructions-button");
+
+const instructionsPanel =
+    document.getElementById("instructions-panel");
+
+const closeInstructions =
+    document.getElementById("close-instructions");
 
 
 // ==============================
@@ -1287,6 +1295,39 @@ function shakeScreen(strong = false) {
 }
 
 // ==============================
+// GAME INSTRUCTIONS
+// ==============================
+
+function openInstructions() {
+    instructionsPanel.classList.add("active");
+}
+
+function closeInstructionsPanel() {
+    instructionsPanel.classList.remove("active");
+}
+
+// Open instructions
+instructionsButton.addEventListener(
+    "click",
+    openInstructions
+);
+
+// Close using the close button
+closeInstructions.addEventListener(
+    "click",
+    closeInstructionsPanel
+);
+
+// Close by clicking outside the popup
+instructionsPanel.addEventListener("click", event => {
+
+    if (event.target === instructionsPanel) {
+        closeInstructionsPanel();
+    }
+
+});
+
+// ==============================
 // START GAME
 // ==============================
 
@@ -1504,6 +1545,15 @@ fireButton.addEventListener("pointerdown", event => {
 });
 
 document.addEventListener("keydown", event => {
+
+    // Close instructions using Escape
+    if (
+        event.key === "Escape" &&
+        instructionsPanel.classList.contains("active")
+    ) {
+        closeInstructionsPanel();
+        return;
+    }
 
     if (event.code === "Space") {
         event.preventDefault();

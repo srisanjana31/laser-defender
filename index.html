@@ -22,6 +22,7 @@
         <main class="game-area">
 
             <div class="game-info">
+
                 <div class="score-box">
                     <span>SCORE</span>
                     <h2 id="score">0</h2>
@@ -36,13 +37,31 @@
                     <span>LIVES</span>
                     <h2 id="lives">3</h2>
                 </div>
+
+                <div class="combo-stat">
+                    <span>COMBO</span>
+                    <strong id="combo">0</strong>
+                </div>
+
+                <div class="high-score-stat">
+                    <span>HIGH SCORE</span>
+                    <strong id="high-score">0</strong>
+                </div>
+
+                <div class="wave-stat">
+                    <span>WAVE</span>
+                    <strong id="wave">1</strong>
+                </div>
+
             </div>
 
             <div class="arena" id="arena">
+
                 <div class="cannon" id="cannon">
                     <div class="cannon-barrel"></div>
                     <div class="cannon-center"></div>
                 </div>
+
             </div>
 
             <div class="game-controls">
@@ -51,28 +70,27 @@
                 <button id="restart-button">RESTART</button>
             </div>
 
-            <!-- SPECIAL POWER-UPS -->
-<div class="power-up-panel">
+            <div class="power-up-panel">
 
-    <h3>SPECIAL ABILITIES</h3>
+                <h3>SPECIAL ABILITIES</h3>
 
-    <div class="power-up-controls">
+                <div class="power-up-controls">
 
-        <button id="shield-button">
-            🛡️ SHIELD
-        </button>
+                    <button id="shield-button">
+                        🛡️ SHIELD
+                    </button>
 
-        <button id="rapid-fire-button">
-            ⚡ RAPID FIRE
-        </button>
+                    <button id="rapid-fire-button">
+                        ⚡ RAPID FIRE
+                    </button>
 
-        <button id="double-points-button">
-            💥 DOUBLE POINTS
-        </button>
+                    <button id="double-points-button">
+                        💥 DOUBLE POINTS
+                    </button>
 
-    </div>
+                </div>
 
-</div>
+            </div>
 
             <p id="game-message">READY TO DEFEND?</p>
 

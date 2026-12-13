@@ -1,5 +1,9 @@
 // LASER DEFENDER - G0104
 
+// ==============================
+// HTML ELEMENTS
+// ==============================
+
 const arena = document.getElementById("arena");
 const cannon = document.getElementById("cannon");
 
@@ -8,6 +12,7 @@ const levelText = document.getElementById("level");
 const livesText = document.getElementById("lives");
 const comboText = document.getElementById("combo");
 const highScoreText = document.getElementById("high-score");
+const waveText = document.getElementById("wave");
 
 const startButton = document.getElementById("start-button");
 const pauseButton = document.getElementById("pause-button");
@@ -19,11 +24,22 @@ const shieldButton = document.getElementById("shield-button");
 const rapidFireButton = document.getElementById("rapid-fire-button");
 const doublePointsButton = document.getElementById("double-points-button");
 
+// ==============================
+// GAME VARIABLES
+// ==============================
+
 let score = 0;
 let level = 1;
 let lives = 3;
 let combo = 0;
-let highScore = Number(localStorage.getItem("laserDefenderHighScore")) || 0;
+
+let highScore =
+    Number(localStorage.getItem("laserDefenderHighScore")) || 0;
+
+let wave = 1;
+let targetsPerWave = 5;
+let targetsSpawned = 0;
+let waveActive = false;
 
 let cannonAngle = 0;
 let targets = [];
@@ -33,8 +49,8 @@ let gamePaused = false;
 let gameOver = false;
 let gameWon = false;
 
-let gameLoop;
-let spawnLoop;
+let gameLoop = null;
+let spawnLoop = null;
 
 let boss = null;
 let bossHealthFill = null;
@@ -80,10 +96,21 @@ const powerUpButtons = {
     }
 };
 
-// Create target
+// ==============================
+// CREATE TARGET
+// ==============================
+
 function createTarget() {
 
-    if (!gameRunning || gamePaused || gameOver || gameWon || boss) return;
+    if (
+        !gameRunning ||
+        gamePaused ||
+        gameOver ||
+        gameWon ||
+        boss ||
+        !waveActive ||
+        targetsSpawned >= targetsPerWave
+    ) return;
 
     const target = document.createElement("div");
 
@@ -110,7 +137,7 @@ function createTarget() {
 
     const type = Math.floor(Math.random() * 3);
 
-    let data = {};
+    let data;
 
     if (type === 0) {
         data = {
@@ -144,20 +171,112 @@ function createTarget() {
     target.style.background = data.color;
     target.style.boxShadow = `0 0 15px ${data.color}`;
 
+    // IMPORTANT: Apply the calculated coordinates.
+    target.style.left = (x - 11) + "px";
+    target.style.top = (y - 11) + "px";
+
     arena.appendChild(target);
 
     targets.push({
         element: target,
-        x,
-        y,
+        x: x,
+        y: y,
         type: data.name,
         points: data.points,
         speed: data.speed,
         health: data.name === "armored" ? 2 : 1
     });
+
+    targetsSpawned++;
 }
 
-// Boss health bar
+// ==============================
+// START WAVE
+// ==============================
+
+function startWave() {
+
+    if (
+        !gameRunning ||
+        gamePaused ||
+        gameOver ||
+        gameWon ||
+        boss
+    ) return;
+
+    clearInterval(spawnLoop);
+
+    targetsSpawned = 0;
+    targetsPerWave = 5 + (wave - 1) * 2;
+    waveActive = true;
+
+    gameMessage.textContent =
+        "🌊 WAVE " + wave + " STARTED!";
+
+    updateDisplay();
+
+    // Create the first target immediately.
+    createTarget();
+
+    // Schedule the remaining targets.
+    updateSpawnRate();
+}
+
+// ==============================
+// START NEXT WAVE
+// ==============================
+
+function startNextWave() {
+
+    if (
+        !gameRunning ||
+        gamePaused ||
+        gameOver ||
+        gameWon ||
+        boss
+    ) return;
+
+    wave++;
+
+    startWave();
+}
+
+// ==============================
+// CHECK WAVE COMPLETION
+// ==============================
+
+function checkWaveCompletion() {
+
+    if (
+        !waveActive ||
+        boss ||
+        !gameRunning ||
+        gamePaused ||
+        gameOver ||
+        gameWon
+    ) return;
+
+    if (
+        targetsSpawned >= targetsPerWave &&
+        targets.length === 0
+    ) {
+
+        waveActive = false;
+
+        clearInterval(spawnLoop);
+        spawnLoop = null;
+
+        gameMessage.textContent =
+            "🏆 WAVE " + wave + " COMPLETED!";
+
+        startNextWave();
+    }
+}
+
+// ==============================
+// BOSS HEALTH BAR
+// ==============================
+
 function createBossHealthBar() {
 
     bossHealthContainer = document.createElement("div");
@@ -176,12 +295,14 @@ function createBossHealthBar() {
     bossHealthContainer.style.textAlign = "center";
 
     const title = document.createElement("div");
+
     title.textContent = "👾 BOSS HEALTH";
     title.style.color = "#ff477e";
     title.style.fontWeight = "bold";
     title.style.marginBottom = "6px";
 
     const background = document.createElement("div");
+
     background.style.width = "100%";
     background.style.height = "12px";
     background.style.background = "#444";
@@ -189,12 +310,14 @@ function createBossHealthBar() {
     background.style.overflow = "hidden";
 
     bossHealthFill = document.createElement("div");
+
     bossHealthFill.style.width = "100%";
     bossHealthFill.style.height = "100%";
     bossHealthFill.style.background = "#ff477e";
     bossHealthFill.style.transition = "width 0.2s";
 
     bossHealthText = document.createElement("div");
+
     bossHealthText.textContent = "8 / 8";
     bossHealthText.style.color = "#fff";
     bossHealthText.style.fontSize = "12px";
@@ -211,14 +334,25 @@ function createBossHealthBar() {
     arena.appendChild(bossHealthContainer);
 }
 
-// Start boss battle
+// ==============================
+// START BOSS BATTLE
+// ==============================
+
 function startBossBattle() {
 
-    if (boss || bossTriggeredLevels.includes(level)) return;
+    if (
+        boss ||
+        bossTriggeredLevels.includes(level) ||
+        !gameRunning ||
+        gamePaused
+    ) return;
 
     bossTriggeredLevels.push(level);
 
     clearInterval(spawnLoop);
+    spawnLoop = null;
+
+    waveActive = false;
 
     targets.forEach(target => target.element.remove());
     targets = [];
@@ -232,11 +366,14 @@ function startBossBattle() {
     bossElement.style.borderRadius = "50%";
     bossElement.style.background = "#8b24c9";
     bossElement.style.border = "4px solid #ff477e";
-    bossElement.style.boxShadow = "0 0 20px #ff477e, 0 0 40px #8b24c9";
+    bossElement.style.boxShadow =
+        "0 0 20px #ff477e, 0 0 40px #8b24c9";
+
     bossElement.style.display = "flex";
     bossElement.style.alignItems = "center";
     bossElement.style.justifyContent = "center";
     bossElement.style.fontSize = "32px";
+
     bossElement.textContent = "👾";
 
     arena.appendChild(bossElement);
@@ -255,26 +392,40 @@ function startBossBattle() {
 
     createBossHealthBar();
 
-    gameMessage.textContent = "⚠️ BOSS BATTLE! DEFEAT THE BOSS!";
+    gameMessage.textContent =
+        "⚠️ BOSS BATTLE! DEFEAT THE BOSS!";
 }
 
-// Update boss health
+// ==============================
+// UPDATE BOSS HEALTH
+// ==============================
+
 function updateBossHealth() {
 
     if (!boss || !bossHealthFill || !bossHealthText) return;
 
-    const percentage = (boss.health / boss.maxHealth) * 100;
+    const percentage =
+        (boss.health / boss.maxHealth) * 100;
 
     bossHealthFill.style.width = percentage + "%";
-    bossHealthText.textContent = boss.health + " / " + boss.maxHealth;
+
+    bossHealthText.textContent =
+        boss.health + " / " + boss.maxHealth;
 }
 
-// Remove boss
+// ==============================
+// REMOVE BOSS
+// ==============================
+
 function removeBoss() {
 
-    if (boss) boss.element.remove();
+    if (boss) {
+        boss.element.remove();
+    }
 
-    if (bossHealthContainer) bossHealthContainer.remove();
+    if (bossHealthContainer) {
+        bossHealthContainer.remove();
+    }
 
     boss = null;
     bossHealthFill = null;
@@ -282,10 +433,19 @@ function removeBoss() {
     bossHealthContainer = null;
 }
 
-// Boss movement
+// ==============================
+// BOSS MOVEMENT
+// ==============================
+
 function updateBoss() {
 
-    if (!boss || !gameRunning || gamePaused || gameOver || gameWon) return;
+    if (
+        !boss ||
+        !gameRunning ||
+        gamePaused ||
+        gameOver ||
+        gameWon
+    ) return;
 
     const centerX = arena.clientWidth / 2;
     const centerY = arena.clientHeight / 2;
@@ -308,9 +468,17 @@ function updateBoss() {
             return;
         }
 
-        gameMessage.textContent = "BOSS ESCAPED! DEFEND THE CORE!";
+        gameMessage.textContent =
+            "BOSS ESCAPED! DEFEND THE CORE!";
 
+        // Restart the interrupted wave.
+        waveActive = true;
+        targetsSpawned = 0;
+        targetsPerWave = 5 + (wave - 1) * 2;
+
+        createTarget();
         updateSpawnRate();
+
         return;
     }
 
@@ -321,10 +489,15 @@ function updateBoss() {
     boss.element.style.top = (boss.y - 34) + "px";
 }
 
-// Defeat boss
+// ==============================
+// DEFEAT BOSS
+// ==============================
+
 function defeatBoss() {
 
     if (!boss) return;
+
+    const defeatedLevel = level;
 
     removeBoss();
 
@@ -334,21 +507,27 @@ function defeatBoss() {
 
     updateDisplay();
 
-    if (level === 5) {
+    if (defeatedLevel === 5) {
         winGame();
         return;
     }
 
-    gameMessage.textContent = "🏆 BOSS DEFEATED! BONUS POINTS!";
+    // A new boss may have started after the bonus.
+    if (boss) return;
 
-    // Resume normal target spawning
-    if (gameRunning && !gamePaused && !gameOver && !gameWon) {
-        createTarget();
-        updateSpawnRate();
-    }
+    gameMessage.textContent =
+        "🏆 BOSS DEFEATED! BONUS POINTS!";
+
+    // Boss battle completes the interrupted wave.
+    wave++;
+
+    startWave();
 }
 
-// Victory screen
+// ==============================
+// VICTORY SCREEN
+// ==============================
+
 function winGame() {
 
     if (gameWon || gameOver) return;
@@ -365,6 +544,8 @@ function winGame() {
     targets.forEach(target => target.element.remove());
     targets = [];
 
+    waveActive = false;
+
     gameMessage.textContent =
         "🏆 VICTORY! YOU COMPLETED ALL 5 LEVELS! FINAL SCORE: " + score;
 
@@ -378,7 +559,10 @@ function winGame() {
     updateDisplay();
 }
 
-// Rotate cannon
+// ==============================
+// ROTATE CANNON
+// ==============================
+
 function rotateCannon(angle) {
 
     cannonAngle = angle;
@@ -387,7 +571,10 @@ function rotateCannon(angle) {
         `translate(-50%, -50%) rotate(${angle}rad)`;
 }
 
-// Aim cannon
+// ==============================
+// AIM CANNON
+// ==============================
+
 function aimCannon(event) {
 
     const rect = arena.getBoundingClientRect();
@@ -406,38 +593,52 @@ function aimCannon(event) {
     rotateCannon(angle);
 }
 
-// Combo hit
+// ==============================
+// COMBO SYSTEM
+// ==============================
+
 function registerComboHit() {
 
     combo++;
 
     if (combo % 3 === 0) {
 
-        const bonus = powerUps.doublePoints ? 20 : 10;
+        const bonus =
+            powerUps.doublePoints ? 20 : 10;
 
         score += bonus;
 
         gameMessage.textContent =
-            "🔥 " + combo + " HIT COMBO! +" + bonus + " BONUS!";
+            "🔥 " + combo +
+            " HIT COMBO! +" + bonus + " BONUS!";
     }
 
     updateDisplay();
 }
 
-// Reset combo
 function resetCombo() {
+
     combo = 0;
     comboText.textContent = combo;
 }
 
-// Fire laser
+// ==============================
+// FIRE LASER
+// ==============================
+
 function firePulse() {
 
-    if (!gameRunning || gamePaused || gameOver || gameWon) return;
+    if (
+        !gameRunning ||
+        gamePaused ||
+        gameOver ||
+        gameWon
+    ) return;
 
     const now = Date.now();
 
-    const cooldown = powerUps.rapidFire ? 100 : FIRE_COOLDOWN;
+    const cooldown =
+        powerUps.rapidFire ? 100 : FIRE_COOLDOWN;
 
     if (now - lastFireTime < cooldown) return;
 
@@ -471,6 +672,8 @@ function firePulse() {
 
     setTimeout(() => beam.remove(), 180);
 
+    // BOSS COLLISION
+
     if (boss) {
 
         const dx = boss.x - centerX;
@@ -495,11 +698,13 @@ function firePulse() {
             boss.health--;
 
             const effect = document.createElement("div");
+
             effect.className = "hit-effect";
             effect.style.left = boss.x + "px";
             effect.style.top = boss.y + "px";
 
             arena.appendChild(effect);
+
             setTimeout(() => effect.remove(), 350);
 
             updateBossHealth();
@@ -516,6 +721,8 @@ function firePulse() {
 
         return;
     }
+
+    // NORMAL TARGET COLLISION
 
     let hitSomething = false;
 
@@ -545,11 +752,13 @@ function firePulse() {
             hitSomething = true;
 
             const effect = document.createElement("div");
+
             effect.className = "hit-effect";
             effect.style.left = target.x + "px";
             effect.style.top = target.y + "px";
 
             arena.appendChild(effect);
+
             setTimeout(() => effect.remove(), 350);
 
             target.health--;
@@ -576,12 +785,22 @@ function firePulse() {
     } else {
         resetCombo();
     }
+
+    checkWaveCompletion();
 }
 
-// Power-up activation
+// ==============================
+// POWER-UP ACTIVATION
+// ==============================
+
 function activatePowerUp(name) {
 
-    if (!gameRunning || gamePaused || gameOver || gameWon) return;
+    if (
+        !gameRunning ||
+        gamePaused ||
+        gameOver ||
+        gameWon
+    ) return;
 
     if (powerUps[name]) return;
 
@@ -594,13 +813,19 @@ function activatePowerUp(name) {
     details.button.disabled = true;
     details.button.textContent = details.active;
 
-    gameMessage.textContent = name.toUpperCase() + " ACTIVATED!";
+    gameMessage.textContent =
+        name.toUpperCase() + " ACTIVATED!";
 
     powerUpTimers[name] = setTimeout(() => {
 
         powerUps[name] = false;
 
-        if (gameRunning && !gamePaused && !gameOver && !gameWon) {
+        if (
+            gameRunning &&
+            !gamePaused &&
+            !gameOver &&
+            !gameWon
+        ) {
             gameMessage.textContent = "DEFEND THE CORE!";
         }
 
@@ -609,10 +834,14 @@ function activatePowerUp(name) {
     }, POWER_UP_DURATION);
 }
 
-// Power-up cooldown
+// ==============================
+// POWER-UP COOLDOWN
+// ==============================
+
 function startPowerUpCooldown(name) {
 
     const details = powerUpButtons[name];
+
     const endTime = Date.now() + POWER_UP_COOLDOWN;
 
     function updateCountdown() {
@@ -624,7 +853,8 @@ function startPowerUpCooldown(name) {
 
         if (remaining > 0) {
 
-            details.button.textContent = "COOLDOWN: " + remaining;
+            details.button.textContent =
+                "COOLDOWN: " + remaining;
 
         } else {
 
@@ -633,6 +863,7 @@ function startPowerUpCooldown(name) {
             delete cooldownIntervals[name];
 
             if (!gameOver && !gameWon) {
+
                 details.button.disabled = false;
                 details.button.textContent = details.normal;
             }
@@ -641,7 +872,8 @@ function startPowerUpCooldown(name) {
 
     updateCountdown();
 
-    cooldownIntervals[name] = setInterval(updateCountdown, 250);
+    cooldownIntervals[name] =
+        setInterval(updateCountdown, 250);
 }
 
 function activateShield() {
@@ -656,10 +888,18 @@ function activateDoublePoints() {
     activatePowerUp("doublePoints");
 }
 
-// Move targets
+// ==============================
+// UPDATE TARGETS
+// ==============================
+
 function updateTargets() {
 
-    if (!gameRunning || gamePaused || gameOver || gameWon) return;
+    if (
+        !gameRunning ||
+        gamePaused ||
+        gameOver ||
+        gameWon
+    ) return;
 
     if (boss) {
         updateBoss();
@@ -698,18 +938,28 @@ function updateTargets() {
             continue;
         }
 
-        const baseSpeed = 0.6 + (level - 1) * 0.2;
+        const baseSpeed =
+            0.6 + (level - 1) * 0.2;
+
         const speed = baseSpeed * target.speed;
 
         target.x += (dx / distance) * speed;
         target.y += (dy / distance) * speed;
 
-        target.element.style.left = (target.x - 11) + "px";
-        target.element.style.top = (target.y - 11) + "px";
+        target.element.style.left =
+            (target.x - 11) + "px";
+
+        target.element.style.top =
+            (target.y - 11) + "px";
     }
+
+    checkWaveCompletion();
 }
 
-// Update display and level
+// ==============================
+// UPDATE DISPLAY AND LEVEL
+// ==============================
+
 function updateDisplay() {
 
     const newLevel = Math.min(
@@ -717,11 +967,16 @@ function updateDisplay() {
         5
     );
 
-    if (newLevel > level && !gameWon && !gameOver) {
+    if (
+        newLevel > level &&
+        !gameWon &&
+        !gameOver
+    ) {
 
         level = newLevel;
 
-        gameMessage.textContent = "LEVEL " + level + " UNLOCKED!";
+        gameMessage.textContent =
+            "LEVEL " + level + " UNLOCKED!";
 
         if (
             BOSS_LEVELS.includes(level) &&
@@ -742,8 +997,8 @@ function updateDisplay() {
     levelText.textContent = level;
     livesText.textContent = lives;
     comboText.textContent = combo;
+    waveText.textContent = wave;
 
-    // HIGH SCORE SYSTEM
     if (score > highScore) {
 
         highScore = score;
@@ -757,22 +1012,73 @@ function updateDisplay() {
     highScoreText.textContent = highScore;
 }
 
-// Spawn rate
+// ==============================
+// SPAWN RATE
+// ==============================
+
 function updateSpawnRate() {
 
     clearInterval(spawnLoop);
+    spawnLoop = null;
 
-    if (boss || !gameRunning || gamePaused || gameOver || gameWon) return;
+    if (
+        boss ||
+        !gameRunning ||
+        gamePaused ||
+        gameOver ||
+        gameWon ||
+        !waveActive
+    ) return;
+
+    if (targetsSpawned >= targetsPerWave) {
+        checkWaveCompletion();
+        return;
+    }
 
     const delay = Math.max(
         300,
         1400 - (level - 1) * 180
     );
 
-    spawnLoop = setInterval(createTarget, delay);
+    spawnLoop = setInterval(() => {
+
+        if (
+            boss ||
+            !gameRunning ||
+            gamePaused ||
+            gameOver ||
+            gameWon ||
+            !waveActive
+        ) {
+            clearInterval(spawnLoop);
+            spawnLoop = null;
+            return;
+        }
+
+        if (targetsSpawned >= targetsPerWave) {
+
+            clearInterval(spawnLoop);
+            spawnLoop = null;
+
+            checkWaveCompletion();
+            return;
+        }
+
+        createTarget();
+
+        if (targetsSpawned >= targetsPerWave) {
+
+            clearInterval(spawnLoop);
+            spawnLoop = null;
+        }
+
+    }, delay);
 }
 
-// Start game
+// ==============================
+// START GAME
+// ==============================
+
 function startGame() {
 
     if (gameOver || gameWon) {
@@ -785,7 +1091,6 @@ function startGame() {
     gamePaused = false;
 
     gameMessage.style.display = "block";
-    gameMessage.textContent = "DEFEND THE CORE!";
 
     startButton.textContent = "GAME STARTED";
     startButton.disabled = true;
@@ -793,19 +1098,27 @@ function startGame() {
     pauseButton.disabled = false;
     pauseButton.textContent = "PAUSE";
 
+    clearInterval(gameLoop);
     gameLoop = setInterval(updateTargets, 20);
 
     if (
         BOSS_LEVELS.includes(level) &&
         !bossTriggeredLevels.includes(level)
     ) {
+
         startBossBattle();
+
     } else {
-        updateSpawnRate();
+
+        wave = 1;
+        startWave();
     }
 }
 
-// Pause game
+// ==============================
+// PAUSE GAME
+// ==============================
+
 function pauseGame() {
 
     if (!gameRunning || gameOver || gameWon) return;
@@ -818,9 +1131,12 @@ function pauseGame() {
         clearInterval(spawnLoop);
 
         gameMessage.textContent = "GAME PAUSED";
+
         pauseButton.textContent = "RESUME";
 
     } else {
+
+        clearInterval(gameLoop);
 
         gameLoop = setInterval(updateTargets, 20);
 
@@ -831,10 +1147,16 @@ function pauseGame() {
             : "DEFEND THE CORE!";
 
         pauseButton.textContent = "PAUSE";
+
+        // Check whether a completed wave needs advancing.
+        checkWaveCompletion();
     }
 }
 
-// Game over
+// ==============================
+// GAME OVER
+// ==============================
+
 function endGame() {
 
     if (gameOver || gameWon) return;
@@ -851,12 +1173,14 @@ function endGame() {
     targets.forEach(target => target.element.remove());
     targets = [];
 
+    waveActive = false;
     lives = 0;
 
     resetPowerUps();
     updateDisplay();
 
     gameMessage.style.display = "block";
+
     gameMessage.textContent =
         "💀 GAME OVER! FINAL SCORE: " + score;
 
@@ -866,7 +1190,10 @@ function endGame() {
     pauseButton.disabled = true;
 }
 
-// Reset power-ups
+// ==============================
+// RESET POWER-UPS
+// ==============================
+
 function resetPowerUps() {
 
     Object.keys(powerUpTimers).forEach(name => {
@@ -891,11 +1218,17 @@ function resetPowerUps() {
     });
 }
 
-// Reset game
+// ==============================
+// RESET GAME
+// ==============================
+
 function resetGame() {
 
     clearInterval(gameLoop);
     clearInterval(spawnLoop);
+
+    gameLoop = null;
+    spawnLoop = null;
 
     resetPowerUps();
     removeBoss();
@@ -907,6 +1240,11 @@ function resetGame() {
     level = 1;
     lives = 3;
     combo = 0;
+
+    wave = 1;
+    targetsPerWave = 5;
+    targetsSpawned = 0;
+    waveActive = false;
 
     bossTriggeredLevels = [];
 
@@ -931,7 +1269,10 @@ function resetGame() {
     updateDisplay();
 }
 
-// Event listeners
+// ==============================
+// EVENT LISTENERS
+// ==============================
+
 startButton.addEventListener("click", startGame);
 
 pauseButton.addEventListener("click", pauseGame);
@@ -941,6 +1282,7 @@ restartButton.addEventListener("click", resetGame);
 arena.addEventListener("pointermove", aimCannon);
 
 arena.addEventListener("pointerdown", event => {
+
     aimCannon(event);
     firePulse();
 });
@@ -961,5 +1303,8 @@ shieldButton.addEventListener("click", activateShield);
 rapidFireButton.addEventListener("click", activateRapidFire);
 doublePointsButton.addEventListener("click", activateDoublePoints);
 
-// Initial display
+// ==============================
+// INITIAL DISPLAY
+// ==============================
+
 updateDisplay();

@@ -423,3 +423,51 @@ button:active {
     font-size: 24px;
     text-shadow: 0 0 12px #ffd700;
 }
+.wave-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 10px 15px;
+    border: 1px solid #39e6ff;
+    border-radius: 8px;
+    background: rgba(57, 230, 255, 0.08);
+}
+
+.wave-stat span {
+    color: #39e6ff;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.wave-stat strong {
+    color: #ffffff;
+    font-size: 24px;
+    text-shadow: 0 0 12px #39e6ff;
+}
+/* WAVE DISPLAY */
+
+.wave-stat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+    padding: 10px 15px;
+    border: 1px solid #39e6ff;
+    border-radius: 8px;
+    background: rgba(57, 230, 255, 0.08);
+}
+
+.wave-stat span {
+    color: #39e6ff;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+}
+
+.wave-stat strong {
+    color: #ffffff;
+    font-size: 24px;
+    text-shadow: 0 0 12px #39e6ff;
+}

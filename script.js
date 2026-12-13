@@ -510,6 +510,9 @@ function defeatBoss() {
 
     const defeatedLevel = level;
 
+    // STRONG SCREEN SHAKE
+    shakeScreen(true);
+
     // BIG BOSS EXPLOSION
     createExplosion(
         boss.x,
@@ -964,11 +967,14 @@ function updateTargets() {
             target.element.remove();
             targets.splice(i, 1);
 
-            if (!powerUps.shield) {
+           if (!powerUps.shield) {
 
-                lives = Math.max(0, lives - 1);
+    lives = Math.max(0, lives - 1);
 
-                updateDisplay();
+    // SCREEN SHAKE WHEN LOSING A LIFE
+    shakeScreen();
+
+    updateDisplay();
 
                 if (lives <= 0) {
                     endGame();
@@ -1258,6 +1264,26 @@ function createExplosion(x, y, color, particleCount = 12) {
             particle.remove();
         }, 500);
     }
+}
+
+// ==============================
+// SCREEN SHAKE EFFECT
+// ==============================
+
+function shakeScreen(strong = false) {
+
+    arena.classList.remove("shake", "strong-shake");
+
+    // Restart animation
+    void arena.offsetWidth;
+
+    arena.classList.add(
+        strong ? "strong-shake" : "shake"
+    );
+
+    setTimeout(() => {
+        arena.classList.remove("shake", "strong-shake");
+    }, strong ? 600 : 300);
 }
 
 // ==============================

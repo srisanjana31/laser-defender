@@ -554,3 +554,41 @@ button:active {
         transform: translate(var(--move-x), var(--move-y)) scale(0);
     }
 }
+/* ==============================
+   SCREEN SHAKE EFFECT
+============================== */
+
+@keyframes screenShake {
+
+    0% {
+        transform: translate(0, 0);
+    }
+
+    20% {
+        transform: translate(-4px, 2px);
+    }
+
+    40% {
+        transform: translate(4px, -2px);
+    }
+
+    60% {
+        transform: translate(-3px, -2px);
+    }
+
+    80% {
+        transform: translate(3px, 2px);
+    }
+
+    100% {
+        transform: translate(0, 0);
+    }
+}
+
+.shake {
+    animation: screenShake 0.3s ease;
+}
+
+.strong-shake {
+    animation: screenShake 0.6s ease;
+}

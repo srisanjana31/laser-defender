@@ -7,6 +7,7 @@ const scoreText = document.getElementById("score");
 const levelText = document.getElementById("level");
 const livesText = document.getElementById("lives");
 const comboText = document.getElementById("combo");
+const highScoreText = document.getElementById("high-score");
 
 const startButton = document.getElementById("start-button");
 const pauseButton = document.getElementById("pause-button");
@@ -22,6 +23,7 @@ let score = 0;
 let level = 1;
 let lives = 3;
 let combo = 0;
+let highScore = Number(localStorage.getItem("laserDefenderHighScore")) || 0;
 
 let cannonAngle = 0;
 let targets = [];
@@ -339,7 +341,11 @@ function defeatBoss() {
 
     gameMessage.textContent = "🏆 BOSS DEFEATED! BONUS POINTS!";
 
-    updateSpawnRate();
+    // Resume normal target spawning
+    if (gameRunning && !gamePaused && !gameOver && !gameWon) {
+        createTarget();
+        updateSpawnRate();
+    }
 }
 
 // Victory screen
@@ -736,6 +742,19 @@ function updateDisplay() {
     levelText.textContent = level;
     livesText.textContent = lives;
     comboText.textContent = combo;
+
+    // HIGH SCORE SYSTEM
+    if (score > highScore) {
+
+        highScore = score;
+
+        localStorage.setItem(
+            "laserDefenderHighScore",
+            highScore
+        );
+    }
+
+    highScoreText.textContent = highScore;
 }
 
 // Spawn rate

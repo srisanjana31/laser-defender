@@ -510,6 +510,25 @@ function defeatBoss() {
 
     const defeatedLevel = level;
 
+    // BIG BOSS EXPLOSION
+    createExplosion(
+        boss.x,
+        boss.y,
+        "#ff3333",
+        35
+    );
+
+    // EXTRA EXPLOSION LAYER
+    createExplosion(
+        boss.x,
+        boss.y,
+        "#39e6ff",
+        20
+    );
+
+    // PLAY BOSS DESTRUCTION SOUND
+    playTargetSound();
+
     removeBoss();
 
     score += powerUps.doublePoints
@@ -774,16 +793,27 @@ function firePulse() {
 
             target.health--;
 
-            if (target.health <= 0) {
+     if (target.health <= 0) {
 
-                target.element.remove();
-                targets.splice(i, 1);
+    // CREATE EXPLOSION
+    createExplosion(
+        target.x,
+        target.y,
+        target.element.style.backgroundColor || "#39e6ff",
+        12
+    );
 
-                score += powerUps.doublePoints
-                    ? target.points * 2
-                    : target.points;
+    // PLAY DESTRUCTION SOUND
+    playTargetSound();
 
-            } else {
+    target.element.remove();
+    targets.splice(i, 1);
+
+    score += powerUps.doublePoints
+        ? target.points * 2
+        : target.points;
+
+} else {
 
                 target.element.style.background = "#fff";
                 target.element.style.boxShadow = "0 0 20px #fff";
@@ -1193,6 +1223,40 @@ function toggleSound() {
         startBackgroundMusic();
     } else {
         stopBackgroundMusic();
+    }
+}
+
+// ==============================
+// EXPLOSION EFFECT
+// ==============================
+
+function createExplosion(x, y, color, particleCount = 12) {
+
+    for (let i = 0; i < particleCount; i++) {
+
+        const particle = document.createElement("div");
+
+        particle.className = "explosion-particle";
+        particle.style.backgroundColor = color;
+        particle.style.boxShadow = `0 0 10px ${color}`;
+
+        particle.style.left = x + "px";
+        particle.style.top = y + "px";
+
+        const angle = (Math.PI * 2 * i) / particleCount;
+        const distance = 35 + Math.random() * 35;
+
+        const moveX = Math.cos(angle) * distance;
+        const moveY = Math.sin(angle) * distance;
+
+        particle.style.setProperty("--move-x", moveX + "px");
+        particle.style.setProperty("--move-y", moveY + "px");
+
+        arena.appendChild(particle);
+
+        setTimeout(() => {
+            particle.remove();
+        }, 500);
     }
 }
 

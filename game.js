@@ -1465,19 +1465,8 @@
     }
     ctx.globalAlpha = 1;
 
-    // Subtle tactical grid horizon line
-    ctx.save();
-    ctx.strokeStyle = "rgba(77, 232, 255, 0.04)";
-    ctx.lineWidth = 1;
-    const gridGap = 64;
-    const scrollY = (state.time * 42) % gridGap;
-    for (let y = scrollY; y < state.height; y += gridGap) {
-      ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(state.width, y);
-      ctx.stroke();
-    }
-    ctx.restore();
+    // Subtle tactical grid & arcade sector decorations
+    drawSpaceDecorations();
 
     // Shockwaves
     for (const sw of state.shockwaves) {
@@ -1573,6 +1562,68 @@
       ctx.globalAlpha = state.flashAlpha;
       ctx.fillRect(0, 0, state.width, state.height);
       ctx.globalAlpha = 1;
+    }
+
+    ctx.restore();
+  }
+
+  function drawSpaceDecorations() {
+    ctx.save();
+
+    // Distant ringed planet silhouette
+    const px = state.width * 0.82;
+    const py = state.height * 0.24 + Math.sin(state.time * 0.12) * 8;
+    const pr = Math.min(state.width, state.height) * 0.095;
+    const planetGrad = ctx.createRadialGradient(px - pr * 0.35, py - pr * 0.35, pr * 0.1, px, py, pr);
+    planetGrad.addColorStop(0, "rgba(77, 232, 255, 0.16)");
+    planetGrad.addColorStop(0.65, "rgba(22, 46, 98, 0.14)");
+    planetGrad.addColorStop(1, "rgba(4, 7, 18, 0)");
+    ctx.fillStyle = planetGrad;
+    ctx.beginPath();
+    ctx.arc(px, py, pr, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Orbital ring
+    ctx.strokeStyle = "rgba(77, 232, 255, 0.12)";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(px, py, pr * 1.75, pr * 0.36, -0.24, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Scrolling tactical grid
+    ctx.strokeStyle = "rgba(77, 232, 255, 0.045)";
+    ctx.lineWidth = 1;
+    const gridGap = 64;
+    const scrollY = (state.time * 42) % gridGap;
+    for (let y = scrollY; y < state.height; y += gridGap) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(state.width, y);
+      ctx.stroke();
+    }
+    for (let x = gridGap; x < state.width; x += gridGap * 2) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x, state.height);
+      ctx.stroke();
+    }
+
+    // Faint central arcade radar rings
+    const cx = state.width * 0.5;
+    const cy = state.height * 0.52;
+    ctx.strokeStyle = "rgba(77, 232, 255, 0.05)";
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.min(state.width, state.height) * 0.24, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.min(state.width, state.height) * 0.38, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Side-rail arcade calibration ticks
+    ctx.fillStyle = "rgba(77, 232, 255, 0.18)";
+    for (let y = 90; y < state.height - 90; y += 48) {
+      ctx.fillRect(10, y, 6, 1.5);
+      ctx.fillRect(state.width - 16, y, 6, 1.5);
     }
 
     ctx.restore();

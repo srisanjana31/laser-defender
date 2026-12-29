@@ -11,6 +11,7 @@
   const MAX_LIVES = 5;
   const EMP_MAX_CHARGE = 100;
   const COMBO_DURATION = 3.2;
+  const INITIAL_TIME = 60;
 
   const POWERUP_META = {
     spread: { label: "S", name: "SPREAD", color: "#4de8ff", duration: 10 },
@@ -30,6 +31,8 @@
   const highScoreValue = document.getElementById("highScoreValue");
   const startHighScore = document.getElementById("startHighScore");
   const waveValue = document.getElementById("waveValue");
+  const timerValue = document.getElementById("timerValue");
+  const timerBadge = timerValue.parentElement;
   const comboValue = document.getElementById("comboValue");
   const comboBar = document.getElementById("comboBar");
   const livesContainer = document.getElementById("livesContainer");
@@ -68,6 +71,7 @@
   const finalBest = document.getElementById("finalBest");
   const finalWave = document.getElementById("finalWave");
   const finalKills = document.getElementById("finalKills");
+  const gameOverEyebrow = document.getElementById("gameOverEyebrow");
   const newRecordBadge = document.getElementById("newRecordBadge");
 
   const sound = new window.SoundEngine();
@@ -117,6 +121,7 @@
     highScore: loadNumber(STORAGE_KEYS.highScore, 0),
     kills: 0,
     wave: 1,
+    timeLeft: INITIAL_TIME,
     waveState: "spawning", // intro | spawning | clearing | boss
     waveTimer: 0,
     spawnQueue: [],
@@ -268,6 +273,7 @@
     state.score = 0;
     state.kills = 0;
     state.wave = 1;
+    state.timeLeft = INITIAL_TIME;
     state.combo = 1;
     state.comboTimer = 0;
     state.comboHits = 0;
@@ -814,6 +820,8 @@
       state.hitstop = 0.08;
 
       addScore(2500 * boss.tier, bx, by, `BOSS +${2500 * boss.tier}`);
+      state.timeLeft += 25;
+      spawnPopup(bx, by + 26, "+25s TIME", "#4effa1", 1.15);
       maybeDropPowerup(bx - 36, by, true);
       maybeDropPowerup(bx + 36, by, true);
 
@@ -855,14 +863,16 @@
     state.hudDirty = true;
 
     if (p.lives <= 0) {
-      endGame();
+      endGame("HULL BREACHED");
     }
   }
 
-  function endGame() {
+  function endGame(reason = "HULL BREACHED") {
     const isNewRecord = state.score > 0 && state.score >= state.highScore;
     state.mode = "gameover";
     sound.playGameOver();
+
+    gameOverEyebrow.textContent = reason;
 
     finalScore.textContent = state.score.toLocaleString();
     finalBest.textContent = state.highScore.toLocaleString();
@@ -986,6 +996,15 @@
       state.hudDirty = true;
     }
 
+    // Countdown timer
+    if (state.timeLeft > 0) {
+      state.timeLeft = Math.max(0, state.timeLeft - dt);
+      if (state.timeLeft <= 0) {
+        endGame("TIME EXPIRED");
+        return;
+      }
+    }
+
     updatePlayer(dt);
     updateDefenseCannon(dt);
     updateWaves(dt);
@@ -1081,7 +1100,8 @@
       } else if (state.spawnQueue.length === 0 && state.enemies.length === 0) {
         state.waveState = "clearing";
         state.waveTimer = 1.4;
-        addScore(250 * state.wave, state.width * 0.5, state.height * 0.36, `WAVE BONUS +${250 * state.wave}`);
+        state.timeLeft += 12;
+        addScore(250 * state.wave, state.width * 0.5, state.height * 0.36, `WAVE BONUS +${250 * state.wave} · +12s`);
       }
       return;
     }
@@ -1441,6 +1461,9 @@
     scoreValue.textContent = state.score.toLocaleString();
     highScoreValue.textContent = state.highScore.toLocaleString();
     waveValue.textContent = String(state.wave).padStart(2, "0");
+    const secs = Math.ceil(state.timeLeft);
+    timerValue.textContent = String(secs).padStart(2, "0");
+    timerBadge.classList.toggle("urgent", secs <= 10);
     comboValue.textContent = `x${state.combo}`;
     comboBar.style.width = `${clamp((state.comboTimer / COMBO_DURATION) * 100, 0, 100)}%`;
 

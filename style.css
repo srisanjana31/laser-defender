@@ -286,6 +286,12 @@ body {
   background: linear-gradient(90deg, var(--amber), var(--magenta));
 }
 
+.center-badges {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .wave-badge {
   display: flex;
   align-items: baseline;
@@ -301,6 +307,20 @@ body {
 .wave-accent {
   font-size: 18px;
   color: var(--cyan);
+}
+
+.timer-accent {
+  font-size: 18px;
+  color: var(--green);
+}
+
+.timer-badge.urgent {
+  border-color: rgba(255, 77, 106, 0.75);
+  box-shadow: 0 0 18px rgba(255, 77, 106, 0.35);
+}
+
+.timer-badge.urgent .timer-accent {
+  color: var(--danger);
 }
 
 .boss-hud {

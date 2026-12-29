@@ -63,6 +63,7 @@
   const victoryPlayAgainBtn = document.getElementById("victoryPlayAgainBtn");
   const menuFromVictoryBtn = document.getElementById("menuFromVictoryBtn");
   const pauseBtn = document.getElementById("pauseBtn");
+  const hudRestartBtn = document.getElementById("hudRestartBtn");
   const muteBtn = document.getElementById("muteBtn");
   const soundOnIcon = document.getElementById("soundOnIcon");
   const soundOffIcon = document.getElementById("soundOffIcon");
@@ -990,6 +991,14 @@
     banner.classList.add("hidden");
     bossHud.classList.add("hidden");
     victoryScreen.classList.remove("hidden");
+  }
+
+  function restartFromBeginning() {
+    state.selectedStartLevel = 1;
+    state.unlockedLevel = 1;
+    saveSetting(STORAGE_KEYS.unlockedLevel, "1");
+    renderLevelSelect();
+    startGame();
   }
 
   function startGame() {
@@ -2579,9 +2588,10 @@
   bindMouseToggle(pauseMouseControlToggle);
 
   startBtn.addEventListener("click", startGame);
-  playAgainBtn.addEventListener("click", startGame);
-  victoryPlayAgainBtn.addEventListener("click", startGame);
-  restartFromPauseBtn.addEventListener("click", startGame);
+  playAgainBtn.addEventListener("click", restartFromBeginning);
+  victoryPlayAgainBtn.addEventListener("click", restartFromBeginning);
+  restartFromPauseBtn.addEventListener("click", restartFromBeginning);
+  hudRestartBtn.addEventListener("click", restartFromBeginning);
   resumeBtn.addEventListener("click", togglePause);
   pauseBtn.addEventListener("click", togglePause);
   menuFromPauseBtn.addEventListener("click", returnToMenu);

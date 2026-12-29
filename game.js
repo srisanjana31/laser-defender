@@ -16,7 +16,7 @@
   const POWERUP_META = {
     spread: { label: "S", name: "SPREAD", color: "#4de8ff", duration: 10 },
     rapid: { label: "R", name: "RAPID", color: "#ffbe44", duration: 9 },
-    shield: { label: "⛨", name: "SHIELD", color: "#5ea4ff", duration: 0 },
+    shield: { label: "⛨", name: "SHIELD", color: "#5ea4ff", duration: 12 },
     repair: { label: "+", name: "REPAIR", color: "#4effa1", duration: 0 },
     boost: { label: "×2", name: "2X BOOST", color: "#ff4fa3", duration: 10 },
   };
@@ -266,6 +266,7 @@
         spread: 0,
         rapid: 0,
         boost: 0,
+        shield: 0,
       },
     };
   }
@@ -703,11 +704,8 @@
     if (type === "spread" || type === "rapid" || type === "boost") {
       p.powerups[type] = meta.duration;
     } else if (type === "shield") {
-      if (p.shield) {
-        addScore(250, p.x, p.y - 30, "SHIELD +250");
-      } else {
-        p.shield = true;
-      }
+      p.shield = true;
+      p.powerups.shield = meta.duration;
     } else if (type === "repair") {
       if (p.lives < MAX_LIVES) {
         p.lives += 1;
@@ -1078,9 +1076,12 @@
     if (p.fireCooldown > 0) p.fireCooldown -= dt;
 
     let powerChanged = false;
-    for (const k of ["spread", "rapid", "boost"]) {
+    for (const k of ["spread", "rapid", "boost", "shield"]) {
       if (p.powerups[k] > 0) {
         p.powerups[k] = Math.max(0, p.powerups[k] - dt);
+        if (k === "shield" && p.powerups[k] === 0) {
+          p.shield = false;
+        }
         powerChanged = true;
       }
     }
@@ -1559,7 +1560,7 @@
     }
 
     const activeBuffs = [];
-    for (const k of ["spread", "rapid", "boost"]) {
+    for (const k of ["spread", "rapid", "boost", "shield"]) {
       const rem = state.player.powerups[k];
       if (rem > 0) {
         activeBuffs.push({ key: k, rem: Math.ceil(rem), label: POWERUP_META[k].name });

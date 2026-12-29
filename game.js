@@ -1665,13 +1665,24 @@
       target = state.boss;
     }
 
-    const desiredAngle = target
-      ? clamp(Math.atan2(target.y - cy, target.x - cx), -Math.PI + 0.25, -0.25)
-      : -Math.PI / 2;
+    let desiredAngle = -Math.PI / 2;
+    if (state.pointer.active) {
+      desiredAngle = clamp(
+        Math.atan2(state.pointer.y - cy, state.pointer.x - cx),
+        -Math.PI + 0.2,
+        -0.2
+      );
+    } else if (target) {
+      desiredAngle = clamp(
+        Math.atan2(target.y - cy, target.x - cx),
+        -Math.PI + 0.2,
+        -0.2
+      );
+    }
 
     // Smooth turret tracking
     const diff = desiredAngle - c.angle;
-    c.angle += diff * Math.min(1, dt * 8);
+    c.angle += diff * Math.min(1, dt * 14);
 
     if (target && c.cooldown <= 0) {
       const spd = 760;

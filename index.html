@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Laser Defender</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <div class="canvas-frame">
+      <canvas id="gameCanvas" aria-label="Laser Defender Game Canvas"></canvas>
+
+      <!-- Subtle CRT vignette overlay -->
+      <div class="vignette" aria-hidden="true"></div>
+
+      <!-- Top HUD (visible during gameplay) -->
+      <header id="hud" class="hud hidden" aria-live="polite">
+        <div class="hud-left">
+          <div class="stat-block">
+            <span class="stat-label">SCORE</span>
+            <span id="scoreValue" class="stat-value">0</span>
+          </div>
+          <div class="stat-block combo-block">
+            <span class="stat-label">CHAIN</span>
+            <div class="combo-row">
+              <span id="comboValue" class="stat-value combo-accent">x1</span>
+              <div class="mini-bar"><div id="comboBar" class="mini-bar-fill combo-fill"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-center">
+          <div class="wave-badge">
+            <span class="stat-label">WAVE</span>
+            <span id="waveValue" class="stat-value wave-accent">01</span>
+          </div>
+          <div id="bossHud" class="boss-hud hidden">
+            <span class="boss-label">DREADNOUGHT</span>
+            <div class="boss-bar"><div id="bossBarFill" class="boss-bar-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="hud-right">
+          <div class="stat-block align-end">
+            <span class="stat-label">BEST</span>
+            <span id="highScoreValue" class="stat-value muted">0</span>
+          </div>
+          <div class="hud-actions">
+            <button id="muteBtn" class="icon-btn" type="button" title="Toggle Sound (M)" aria-label="Toggle Sound">
+              <svg id="soundOnIcon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+              </svg>
+              <svg id="soundOffIcon" class="hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+                <line x1="23" y1="9" x2="17" y2="15"></line>
+                <line x1="17" y1="9" x2="23" y2="15"></line>
+              </svg>
+            </button>
+            <button id="pauseBtn" class="icon-btn" type="button" title="Pause (P / Esc)" aria-label="Pause Game">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
+                <rect x="6" y="4" width="4" height="16" rx="1"></rect>
+                <rect x="14" y="4" width="4" height="16" rx="1"></rect>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Bottom Status Strip (visible during gameplay) -->
+      <footer id="statusStrip" class="status-strip hidden">
+        <div class="status-group">
+          <div class="meter-group">
+            <span class="meter-label">HULL</span>
+            <div id="livesContainer" class="lives-container" aria-label="Lives remaining"></div>
+          </div>
+          <div id="shieldIndicator" class="shield-pill hidden">SHIELD</div>
+        </div>
+
+        <div id="powerupStrip" class="powerup-strip"></div>
+
+        <div class="status-group align-end">
+          <button id="empBtn" class="emp-btn" type="button" title="EMP Nova (Shift / E)" disabled>
+            <span class="emp-label">EMP</span>
+            <div class="emp-bar"><div id="empBarFill" class="emp-bar-fill"></div></div>
+            <span id="empKey" class="emp-key">E</span>
+          </button>
+        </div>
+      </footer>
+
+      <!-- Floating Wave / Alert Banner -->
+      <div id="banner" class="banner hidden" aria-live="assertive">
+        <div id="bannerSub" class="banner-sub">INCOMING</div>
+        <div id="bannerMain" class="banner-main">WAVE 01</div>
+      </div>
+
+      <!-- Start Screen Overlay -->
+      <section id="startScreen" class="overlay">
+        <div class="panel hero-panel">
+          <div class="eyebrow">ORBITAL DEFENSE UNIT // MK-IV</div>
+          <h1 class="game-title">
+            <span class="title-cyan">LASER</span>
+            <span class="title-white">DEFENDER</span>
+          </h1>
+          <p class="hero-copy">
+            Intercept hostile squadrons, harvest weapon cores, and survive escalating dreadnought assaults.
+          </p>
+
+          <div class="best-pill">
+            <span>HIGH SCORE</span>
+            <strong id="startHighScore">0</strong>
+          </div>
+
+          <div class="btn-row">
+            <button id="startBtn" class="primary-btn" type="button">LAUNCH MISSION</button>
+          </div>
+
+          <div class="toggles-row">
+            <label class="toggle-chip">
+              <input id="autoFireToggle" type="checkbox" checked />
+              <span>Auto-Fire</span>
+            </label>
+            <label class="toggle-chip">
+              <input id="mouseControlToggle" type="checkbox" />
+              <span>Follow Pointer</span>
+            </label>
+          </div>
+
+          <div class="controls-grid">
+            <div class="control-item"><kbd>WASD</kbd> / <kbd>ARROWS</kbd><span>Pilot</span></div>
+            <div class="control-item"><kbd>SPACE</kbd><span>Fire Laser</span></div>
+            <div class="control-item"><kbd>E</kbd> / <kbd>SHIFT</kbd><span>EMP Nova</span></div>
+            <div class="control-item"><kbd>P</kbd> / <kbd>ESC</kbd><span>Pause</span></div>
+          </div>
+
+          <div class="legend-row">
+            <span class="legend-chip cyan">S · Spread</span>
+            <span class="legend-chip amber">R · Rapid</span>
+            <span class="legend-chip blue">⛨ · Shield</span>
+            <span class="legend-chip green">+ · Repair</span>
+            <span class="legend-chip magenta">×2 · Boost</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- Pause Overlay -->
+      <section id="pauseScreen" class="overlay hidden">
+        <div class="panel compact-panel">
+          <div class="eyebrow">SYSTEMS ON STANDBY</div>
+          <h2 class="overlay-title">PAUSED</h2>
+          <div class="toggles-row">
+            <label class="toggle-chip">
+              <input id="pauseAutoFireToggle" type="checkbox" checked />
+              <span>Auto-Fire</span>
+            </label>
+            <label class="toggle-chip">
+              <input id="pauseMouseControlToggle" type="checkbox" />
+              <span>Follow Pointer</span>
+            </label>
+          </div>
+          <div class="btn-col">
+            <button id="resumeBtn" class="primary-btn" type="button">RESUME</button>
+            <button id="restartFromPauseBtn" class="secondary-btn" type="button">RESTART</button>
+            <button id="menuFromPauseBtn" class="ghost-btn" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Game Over Overlay -->
+      <section id="gameOverScreen" class="overlay hidden">
+        <div class="panel compact-panel">
+          <div id="gameOverEyebrow" class="eyebrow danger">HULL BREACHED</div>
+          <h2 class="overlay-title danger-title">GAME OVER</h2>
+          <div id="newRecordBadge" class="record-badge hidden">NEW HIGH SCORE</div>
+
+          <div class="results-grid">
+            <div class="result-cell">
+              <span class="stat-label">SCORE</span>
+              <span id="finalScore" class="result-val">0</span>
+            </div>
+            <div class="result-cell">
+              <span class="stat-label">BEST</span>
+              <span id="finalBest" class="result-val">0</span>
+            </div>
+            <div class="result-cell">
+              <span class="stat-label">WAVE</span>
+              <span id="finalWave" class="result-val">1</span>
+            </div>
+            <div class="result-cell">
+              <span class="stat-label">KILLS</span>
+              <span id="finalKills" class="result-val">0</span>
+            </div>
+          </div>
+
+          <div class="btn-col">
+            <button id="playAgainBtn" class="primary-btn" type="button">DEPLOY AGAIN</button>
+            <button id="menuFromOverBtn" class="ghost-btn" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

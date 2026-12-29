@@ -357,13 +357,26 @@
     const margin = 76;
     const usableW = Math.max(180, state.width - margin * 2);
     const centerX = rand(margin + 60, state.width - margin - 60);
+    const entryDir = pick(["top", "top", "left", "right"]);
 
     for (let i = 0; i < group.count; i++) {
       const t = group.count === 1 ? 0.5 : i / (group.count - 1);
       let x = margin + t * usableW;
       let y = -44 - i * 36;
+      let vxOverride = null;
+      let vyOverride = null;
 
-      if (group.pattern === "vee") {
+      if (entryDir === "left") {
+        x = -34 - i * 44;
+        y = rand(80, state.height * 0.38);
+        vxOverride = rand(110, 165);
+        vyOverride = rand(28, 64);
+      } else if (entryDir === "right") {
+        x = state.width + 34 + i * 44;
+        y = rand(80, state.height * 0.38);
+        vxOverride = -rand(110, 165);
+        vyOverride = rand(28, 64);
+      } else if (group.pattern === "vee") {
         const offset = i - (group.count - 1) / 2;
         x = clamp(centerX + offset * 56, margin, state.width - margin);
         y = -40 - Math.abs(offset) * 34;
@@ -375,11 +388,11 @@
         y = -46 - Math.random() * 40;
       }
 
-      spawnEnemy(group.kind, x, y, i * 0.65);
+      spawnEnemy(group.kind, x, y, i * 0.65, vxOverride, vyOverride);
     }
   }
 
-  function spawnEnemy(kind, x, y, phase = 0) {
+  function spawnEnemy(kind, x, y, phase = 0, vxOverride = null, vyOverride = null) {
     const scale = 1 + (state.wave - 1) * 0.14;
     if (kind === "scout") {
       state.enemies.push({
@@ -387,14 +400,14 @@
         x,
         y,
         baseX: x,
-        vx: 0,
-        vy: rand(105, 138) * (1 + (state.wave - 1) * 0.04),
+        vx: vxOverride !== null ? vxOverride : 0,
+        vy: vyOverride !== null ? vyOverride : rand(105, 138) * (1 + (state.wave - 1) * 0.04),
         radius: 17,
         hp: Math.round(18 * scale),
         maxHp: Math.round(18 * scale),
         points: 100,
         phase,
-        amp: rand(42, 74),
+        amp: vxOverride !== null ? 0 : rand(42, 74),
         freq: rand(2.1, 2.9),
         fireTimer: rand(0.9, 2.0),
         hitFlash: 0,
@@ -405,8 +418,8 @@
         x,
         y,
         baseX: x,
-        vx: rand(-35, 35),
-        vy: rand(155, 195) * (1 + (state.wave - 1) * 0.03),
+        vx: vxOverride !== null ? vxOverride : rand(-35, 35),
+        vy: vyOverride !== null ? vyOverride : rand(155, 195) * (1 + (state.wave - 1) * 0.03),
         radius: 16,
         hp: Math.round(22 * scale),
         maxHp: Math.round(22 * scale),
@@ -424,8 +437,8 @@
         x,
         y,
         baseX: x,
-        vx: rand(-48, 48),
-        vy: 66,
+        vx: vxOverride !== null ? vxOverride : rand(-48, 48),
+        vy: vyOverride !== null ? vyOverride : 66,
         targetY: rand(110, 210),
         radius: 28,
         hp,
@@ -442,8 +455,8 @@
         x,
         y,
         baseX: x,
-        vx: 0,
-        vy: 96,
+        vx: vxOverride !== null ? vxOverride : 0,
+        vy: vyOverride !== null ? vyOverride : 96,
         targetY: rand(95, 170),
         radius: 19,
         hp,
@@ -1090,7 +1103,11 @@
 
       if (e.kind === "scout") {
         e.y += e.vy * dt;
-        e.x = clamp(e.baseX + Math.sin(e.phase) * e.amp, 28, state.width - 28);
+        if (e.amp > 0) {
+          e.x = clamp(e.baseX + Math.sin(e.phase) * e.amp, 28, state.width - 28);
+        } else {
+          e.x += e.vx * dt;
+        }
         e.fireTimer -= dt;
         if (e.fireTimer <= 0 && e.y > 40 && e.y < state.height * 0.72) {
           const ang = Math.atan2(p.y - e.y, p.x - e.x);

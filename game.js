@@ -333,7 +333,12 @@
     if (isBossWave) {
       state.waveState = "intro";
       state.waveTimer = 1.8;
-      showBanner("WARNING // CAPITAL CLASS", `DREADNOUGHT MK-${Math.floor(waveNum / 3)}`, true, 2.3);
+      if (waveNum === 5) {
+        state.timeLeft = Math.min(state.timeLeft, 35);
+        showBanner("STRICT COUNTDOWN · 35S", "LEVEL 05 // DREADNOUGHT", true, 2.5);
+      } else {
+        showBanner("WARNING // CAPITAL CLASS", `DREADNOUGHT MK-${Math.floor(waveNum / 3)}`, true, 2.3);
+      }
       sound.playWaveBanner(true);
     } else {
       state.waveState = "intro";
@@ -1129,6 +1134,10 @@
       if (state.waveTimer <= 0) {
         if (state.wave >= 5 && state.wave % 3 === 2) {
           spawnBoss(state.wave);
+          if (state.wave === 5) {
+            spawnGroup({ kind: "heavy", count: 2, pattern: "line", delay: 0 });
+            spawnGroup({ kind: "bomber", count: 2, pattern: "spread", delay: 0 });
+          }
         } else {
           state.waveState = "spawning";
         }

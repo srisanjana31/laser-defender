@@ -354,8 +354,9 @@
     if (waveNum === 1) {
       return [
         { kind: "scout", count: 3, pattern: "wave", delay: 2.1 },
-        { kind: "scout", count: 3, pattern: "spread", delay: 2.2 },
-        { kind: "scout", count: 4, pattern: "wave", delay: 2.1 },
+        { kind: "striker", count: 2, pattern: "vee", delay: 2.1 },
+        { kind: "heavy", count: 1, pattern: "line", delay: 2.2 },
+        { kind: "bomber", count: 1, pattern: "spread", delay: 2.1 },
       ];
     }
 
@@ -1137,6 +1138,8 @@
           if (state.wave === 5) {
             spawnGroup({ kind: "heavy", count: 2, pattern: "line", delay: 0 });
             spawnGroup({ kind: "bomber", count: 2, pattern: "spread", delay: 0 });
+            spawnGroup({ kind: "striker", count: 2, pattern: "vee", delay: 0 });
+            spawnGroup({ kind: "scout", count: 2, pattern: "wave", delay: 0 });
           }
         } else {
           state.waveState = "spawning";

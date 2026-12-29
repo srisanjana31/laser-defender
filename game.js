@@ -134,6 +134,12 @@
     mouseControl: loadBool(STORAGE_KEYS.mouseControl, false),
 
     player: null,
+    cannon: {
+      angle: -Math.PI / 2,
+      cooldown: 0.6,
+      recoil: 0,
+      muzzleFlash: 0,
+    },
     bullets: [],
     enemyBullets: [],
     enemies: [],
@@ -948,6 +954,7 @@
     }
 
     updatePlayer(dt);
+    updateDefenseCannon(dt);
     updateWaves(dt);
     updateEnemies(dt);
     updateBoss(dt);
@@ -1528,6 +1535,9 @@
       ctx.restore();
     }
 
+    // Central defense cannon
+    drawDefenseCannon();
+
     // Player ship
     if (state.player && state.mode !== "gameover") {
       drawPlayer(state.player);
@@ -1626,6 +1636,140 @@
       ctx.fillRect(state.width - 16, y, 6, 1.5);
     }
 
+    ctx.restore();
+  }
+
+  function updateDefenseCannon(dt) {
+    const c = state.cannon;
+    if (!c) return;
+
+    c.recoil = Math.max(0, c.recoil - dt * 28);
+    c.muzzleFlash = Math.max(0, c.muzzleFlash - dt);
+    if (c.cooldown > 0) c.cooldown -= dt;
+
+    const cx = state.width * 0.5;
+    const cy = state.height - 24;
+
+    // Acquire nearest target (enemies or boss)
+    let target = null;
+    let bestDist = Infinity;
+    for (const e of state.enemies) {
+      if (e.y < 10) continue;
+      const d = distSq(cx, cy, e.x, e.y);
+      if (d < bestDist) {
+        bestDist = d;
+        target = e;
+      }
+    }
+    if (!target && state.boss && !state.boss.entering) {
+      target = state.boss;
+    }
+
+    const desiredAngle = target
+      ? clamp(Math.atan2(target.y - cy, target.x - cx), -Math.PI + 0.25, -0.25)
+      : -Math.PI / 2;
+
+    // Smooth turret tracking
+    const diff = desiredAngle - c.angle;
+    c.angle += diff * Math.min(1, dt * 8);
+
+    if (target && c.cooldown <= 0) {
+      const spd = 760;
+      const muzzleDist = 28;
+      const bx = cx + Math.cos(c.angle) * muzzleDist;
+      const by = cy + Math.sin(c.angle) * muzzleDist;
+      state.bullets.push({
+        x: bx,
+        y: by,
+        vx: Math.cos(c.angle) * spd,
+        vy: Math.sin(c.angle) * spd,
+        damage: 12,
+        radius: 5,
+        len: 20,
+        color: "#4effa1",
+      });
+      c.cooldown = 0.95;
+      c.recoil = 7;
+      c.muzzleFlash = 0.08;
+      sound.playLaser(false, true);
+    }
+  }
+
+  function drawDefenseCannon() {
+    const c = state.cannon;
+    if (!c) return;
+
+    const cx = state.width * 0.5;
+    const cy = state.height - 24;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+
+    // Armored octagonal base platform
+    ctx.fillStyle = "#0e1a36";
+    ctx.strokeStyle = "rgba(77, 232, 255, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "#4de8ff";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.moveTo(-34, 16);
+    ctx.lineTo(-26, -8);
+    ctx.lineTo(26, -8);
+    ctx.lineTo(34, 16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Base energy vents
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = "#4effa1";
+    ctx.fillRect(-18, 4, 8, 3);
+    ctx.fillRect(10, 4, 8, 3);
+
+    // Rotating twin-rail turret head
+    ctx.save();
+    ctx.rotate(c.angle + Math.PI / 2);
+    const rec = c.recoil;
+
+    // Twin rails
+    ctx.fillStyle = "#1c335c";
+    ctx.strokeStyle = "#4de8ff";
+    ctx.lineWidth = 1.6;
+    ctx.fillRect(-9, -30 + rec, 5, 22);
+    ctx.strokeRect(-9, -30 + rec, 5, 22);
+    ctx.fillRect(4, -30 + rec, 5, 22);
+    ctx.strokeRect(4, -30 + rec, 5, 22);
+
+    // Central plasma barrel
+    ctx.fillStyle = "#4effa1";
+    ctx.shadowColor = "#4effa1";
+    ctx.shadowBlur = 10;
+    ctx.fillRect(-2, -26 + rec, 4, 16);
+
+    // Muzzle flash
+    if (c.muzzleFlash > 0) {
+      ctx.fillStyle = "#eafff4";
+      ctx.beginPath();
+      ctx.arc(0, -32 + rec, 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Turret dome
+    ctx.shadowBlur = 12;
+    ctx.fillStyle = "#14274a";
+    ctx.strokeStyle = "#4de8ff";
+    ctx.beginPath();
+    ctx.arc(0, 0, 14, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing reactor core
+    ctx.fillStyle = "#4effa1";
+    ctx.beginPath();
+    ctx.arc(0, 0, 5.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
     ctx.restore();
   }
 

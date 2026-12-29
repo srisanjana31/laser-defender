@@ -1096,30 +1096,34 @@
 
   function updateEnemies(dt) {
     const p = state.player;
+    const cannonX = state.width * 0.5;
+    const cannonY = state.height - 24;
+
     for (let i = state.enemies.length - 1; i >= 0; i--) {
       const e = state.enemies[i];
       e.phase += dt * (e.freq || 2.2);
       if (e.hitFlash > 0) e.hitFlash = Math.max(0, e.hitFlash - dt);
 
+      const toCannonAng = Math.atan2(cannonY - e.y, cannonX - e.x);
+
       if (e.kind === "scout") {
-        e.y += e.vy * dt;
-        if (e.amp > 0) {
-          e.x = clamp(e.baseX + Math.sin(e.phase) * e.amp, 28, state.width - 28);
-        } else {
-          e.x += e.vx * dt;
-        }
+        const spd = Math.hypot(e.vx, e.vy) || 120;
+        const steerX = Math.cos(toCannonAng) * spd * 0.55;
+        const steerY = Math.sin(toCannonAng) * spd * 0.85;
+        e.x += (steerX + Math.sin(e.phase) * (e.amp || 36) * 0.7) * dt;
+        e.y += steerY * dt;
         e.fireTimer -= dt;
         if (e.fireTimer <= 0 && e.y > 40 && e.y < state.height * 0.72) {
           const ang = Math.atan2(p.y - e.y, p.x - e.x);
-          const spd = 280 + state.wave * 10;
-          fireEnemyBullet(e.x, e.y + 14, Math.cos(ang) * spd, Math.sin(ang) * spd, 5, "#ff5a76");
+          const bSpd = 280 + state.wave * 10;
+          fireEnemyBullet(e.x, e.y + 14, Math.cos(ang) * bSpd, Math.sin(ang) * bSpd, 5, "#ff5a76");
           sound.playEnemyShot();
           e.fireTimer = rand(1.9, 3.0);
         }
       } else if (e.kind === "striker") {
-        e.y += e.vy * dt;
-        e.x += e.vx * dt + Math.sin(e.phase) * 45 * dt;
-        if (e.x < 30 || e.x > state.width - 30) e.vx *= -1;
+        const spd = Math.hypot(e.vx, e.vy) || 175;
+        e.x += (Math.cos(toCannonAng) * spd * 0.75 + Math.sin(e.phase) * 38) * dt;
+        e.y += Math.sin(toCannonAng) * spd * 0.9 * dt;
         e.fireTimer -= dt;
         if (e.fireTimer <= 0 && e.y > 50 && e.y < state.height * 0.6) {
           fireEnemyBullet(e.x, e.y + 14, 0, 355 + state.wave * 10, 4.8, "#ffbe44");
@@ -1129,8 +1133,9 @@
         if (e.y < e.targetY) {
           e.y += e.vy * dt;
         } else {
-          e.x += e.vx * dt;
-          if (e.x < 56 || e.x > state.width - 56) e.vx *= -1;
+          // Drift steadily toward central cannon X
+          const dx = cannonX - e.x;
+          e.x += clamp(dx * 0.35, -55, 55) * dt;
         }
         e.fireTimer -= dt;
         if (e.fireTimer <= 0 && e.y > 40) {
@@ -1151,6 +1156,7 @@
       } else if (e.kind === "bomber") {
         if (e.state === "approach") {
           e.y += e.vy * dt;
+          e.x += Math.cos(toCannonAng) * 45 * dt;
           if (e.y >= e.targetY) {
             e.state = "lock";
             e.timer = 0.72;
@@ -1158,10 +1164,9 @@
         } else if (e.state === "lock") {
           e.timer -= dt;
           if (e.timer <= 0) {
-            const ang = Math.atan2(p.y - e.y, p.x - e.x);
             const dashSpd = 430 + state.wave * 12;
-            e.dashVx = Math.cos(ang) * dashSpd;
-            e.dashVy = Math.sin(ang) * dashSpd;
+            e.dashVx = Math.cos(toCannonAng) * dashSpd;
+            e.dashVy = Math.sin(toCannonAng) * dashSpd;
             e.state = "dash";
           }
         } else {

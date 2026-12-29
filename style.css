@@ -693,6 +693,40 @@ body {
   color: var(--text-main);
 }
 
+.level-select-row {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+}
+
+.level-btn {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(142, 165, 196, 0.28);
+  background: rgba(9, 18, 42, 0.72);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.level-btn.selected {
+  color: var(--cyan);
+  border-color: var(--cyan);
+  background: rgba(77, 232, 255, 0.16);
+  box-shadow: 0 0 12px rgba(77, 232, 255, 0.25);
+}
+
+.level-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
 .record-badge {
   display: inline-block;
   margin-bottom: 14px;

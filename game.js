@@ -6,6 +6,7 @@
     highScore: "laser_defender_high_score_v1",
     autoFire: "laser_defender_auto_fire_v1",
     mouseControl: "laser_defender_mouse_control_v1",
+    unlockedLevel: "laser_defender_unlocked_level_v1",
   };
 
   const MAX_LIVES = 5;
@@ -30,6 +31,7 @@
   const scoreValue = document.getElementById("scoreValue");
   const highScoreValue = document.getElementById("highScoreValue");
   const startHighScore = document.getElementById("startHighScore");
+  const levelSelectRow = document.getElementById("levelSelectRow");
   const waveValue = document.getElementById("waveValue");
   const timerValue = document.getElementById("timerValue");
   const timerBadge = timerValue.parentElement;
@@ -126,6 +128,8 @@
 
     score: 0,
     highScore: loadNumber(STORAGE_KEYS.highScore, 0),
+    unlockedLevel: clamp(loadNumber(STORAGE_KEYS.unlockedLevel, 1) || 1, 1, 5),
+    selectedStartLevel: 1,
     kills: 0,
     wave: 1,
     subWave: 1,
@@ -280,6 +284,26 @@
     };
   }
 
+  function renderLevelSelect() {
+    if (!levelSelectRow) return;
+    levelSelectRow.innerHTML = "";
+    for (let lvl = 1; lvl <= 5; lvl++) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      const unlocked = lvl <= state.unlockedLevel;
+      btn.className = "level-btn" + (state.selectedStartLevel === lvl ? " selected" : "");
+      btn.disabled = !unlocked;
+      btn.textContent = unlocked ? `LVL ${lvl}` : `🔒 ${lvl}`;
+      btn.addEventListener("click", () => {
+        state.selectedStartLevel = lvl;
+        sound.unlock();
+        sound.playClick();
+        renderLevelSelect();
+      });
+      levelSelectRow.appendChild(btn);
+    }
+  }
+
   function resetRun() {
     state.score = 0;
     state.kills = 0;
@@ -312,7 +336,7 @@
     state.lastPowerupSig = "";
     state.hudDirty = true;
 
-    beginWave(1);
+    beginWave(state.selectedStartLevel || 1);
   }
 
   function showBanner(sub, main, isBoss = false, duration = 2.0) {
@@ -1013,6 +1037,7 @@
     victoryScreen.classList.add("hidden");
     startScreen.classList.remove("hidden");
     startHighScore.textContent = state.highScore.toLocaleString();
+    renderLevelSelect();
   }
 
   function syncToggleUI() {
@@ -1200,6 +1225,10 @@
           state.waveState = "clearing";
           state.waveTimer = 1.4;
           state.timeLeft += 12;
+          if (state.wave < 5 && state.wave + 1 > state.unlockedLevel) {
+            state.unlockedLevel = state.wave + 1;
+            saveSetting(STORAGE_KEYS.unlockedLevel, String(state.unlockedLevel));
+          }
           addScore(250 * state.wave, state.width * 0.5, state.height * 0.36, `LEVEL CLEAR +${250 * state.wave} · +12s`);
         }
       }
@@ -2569,6 +2598,7 @@
   // Boot
   startHighScore.textContent = state.highScore.toLocaleString();
   highScoreValue.textContent = state.highScore.toLocaleString();
+  renderLevelSelect();
   syncToggleUI();
   resize();
   state.lastFrame = performance.now();

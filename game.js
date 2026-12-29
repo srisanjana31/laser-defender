@@ -1684,7 +1684,10 @@
     const diff = desiredAngle - c.angle;
     c.angle += diff * Math.min(1, dt * 14);
 
-    if (target && c.cooldown <= 0) {
+    const wantCannonFire =
+      state.autoFire || state.keys["Space"] || state.pointer.dragging || Boolean(target);
+
+    if (wantCannonFire && c.cooldown <= 0) {
       const spd = 760;
       const muzzleDist = 28;
       const bx = cx + Math.cos(c.angle) * muzzleDist;

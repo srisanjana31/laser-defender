@@ -678,7 +678,9 @@
   }
 
   function maybeDropPowerup(x, y, force = false) {
-    if (!force && Math.random() > 0.16) return;
+    if (state.powerups.length >= 4) return;
+    const lowHullBonus = state.player && state.player.lives <= 1 ? 0.08 : 0;
+    if (!force && Math.random() > 0.16 + lowHullBonus) return;
 
     const pool = ["spread", "rapid", "shield", "boost"];
     if (state.player && state.player.lives < MAX_LIVES && Math.random() < 0.24) {
@@ -887,6 +889,7 @@
 
     if (p.shield) {
       p.shield = false;
+      p.powerups.shield = 0;
       p.invulnTimer = 1.65;
       sound.playPlayerHit(true);
       triggerShake(8, 0.24);

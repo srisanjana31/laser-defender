@@ -473,6 +473,7 @@ body {
 .buff-chip.spread { color: var(--cyan); }
 .buff-chip.rapid { color: var(--amber); }
 .buff-chip.boost { color: var(--magenta); }
+.buff-chip.shield { color: var(--blue); }
 
 .emp-btn {
   pointer-events: auto;

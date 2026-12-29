@@ -121,6 +121,8 @@
     highScore: loadNumber(STORAGE_KEYS.highScore, 0),
     kills: 0,
     wave: 1,
+    subWave: 1,
+    subWavesPerLevel: 3,
     timeLeft: INITIAL_TIME,
     waveState: "spawning", // intro | spawning | clearing | boss
     waveTimer: 0,
@@ -275,6 +277,7 @@
     state.score = 0;
     state.kills = 0;
     state.wave = 1;
+    state.subWave = 1;
     state.timeLeft = INITIAL_TIME;
     state.combo = 1;
     state.comboTimer = 0;
@@ -318,6 +321,7 @@
 
   function beginWave(waveNum) {
     state.wave = waveNum;
+    state.subWave = 1;
     state.spawnQueue = [];
     state.spawnCooldown = 0.45;
     state.warpBoost = 1.0;
@@ -449,9 +453,10 @@
   }
 
   function spawnEnemy(kind, x, y, phase = 0, vxOverride = null, vyOverride = null) {
-    const scale = 1 + (state.wave - 1) * 0.14;
+    const scale = 1 + (state.wave - 1) * 0.14 + (state.subWave - 1) * 0.08;
     const speedTable = [0.72, 0.95, 1.12, 1.22, 1.28];
-    const speedMult = speedTable[state.wave - 1] || (1.28 + (state.wave - 5) * 0.05);
+    const baseSpeed = speedTable[state.wave - 1] || (1.28 + (state.wave - 5) * 0.05);
+    const speedMult = baseSpeed * (1 + (state.subWave - 1) * 0.07);
     if (kind === "scout") {
       state.enemies.push({
         kind,
@@ -1160,10 +1165,18 @@
         spawnGroup(nextGroup);
         state.spawnCooldown = nextGroup.delay;
       } else if (state.spawnQueue.length === 0 && state.enemies.length === 0) {
-        state.waveState = "clearing";
-        state.waveTimer = 1.4;
-        state.timeLeft += 12;
-        addScore(250 * state.wave, state.width * 0.5, state.height * 0.36, `WAVE BONUS +${250 * state.wave} · +12s`);
+        if (state.subWave < state.subWavesPerLevel) {
+          state.subWave += 1;
+          state.spawnQueue = buildWaveQueue(state.wave);
+          state.spawnCooldown = 0.7;
+          showBanner(`LEVEL ${String(state.wave).padStart(2, "0")}`, `WAVE ${state.subWave} / ${state.subWavesPerLevel}`, false, 1.3);
+          state.hudDirty = true;
+        } else {
+          state.waveState = "clearing";
+          state.waveTimer = 1.4;
+          state.timeLeft += 12;
+          addScore(250 * state.wave, state.width * 0.5, state.height * 0.36, `LEVEL CLEAR +${250 * state.wave} · +12s`);
+        }
       }
       return;
     }
@@ -1535,7 +1548,7 @@
 
     scoreValue.textContent = state.score.toLocaleString();
     highScoreValue.textContent = state.highScore.toLocaleString();
-    waveValue.textContent = String(state.wave).padStart(2, "0");
+    waveValue.textContent = `${String(state.wave).padStart(2, "0")}-${state.subWave}`;
     const secs = Math.ceil(state.timeLeft);
     timerValue.textContent = String(secs).padStart(2, "0");
     timerBadge.classList.toggle("urgent", secs <= 10);

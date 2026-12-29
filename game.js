@@ -148,6 +148,7 @@
     bullets: [],
     enemyBullets: [],
     enemies: [],
+    obstacles: [],
     boss: null,
     powerups: [],
     particles: [],
@@ -287,6 +288,7 @@
     state.bullets = [];
     state.enemyBullets = [];
     state.enemies = [];
+    state.obstacles = [];
     state.boss = null;
     state.powerups = [];
     state.particles = [];
@@ -319,8 +321,14 @@
     state.spawnCooldown = 0.45;
     state.warpBoost = 1.0;
 
-    const isBossWave = waveNum >= 4 && waveNum % 3 === 1;
+    const isBossWave = waveNum >= 5 && waveNum % 3 === 2;
     const waveLabel = String(waveNum).padStart(2, "0");
+
+    if (waveNum >= 4) {
+      spawnObstaclesForWave(waveNum);
+    } else {
+      state.obstacles = [];
+    }
 
     if (isBossWave) {
       state.waveState = "intro";
@@ -1045,6 +1053,7 @@
     updateDefenseCannon(dt);
     updateWaves(dt);
     updateEnemies(dt);
+    updateObstacles(dt);
     updateBoss(dt);
     updateBullets(dt);
     updatePowerups(dt);
@@ -1118,7 +1127,7 @@
     if (state.waveState === "intro") {
       state.waveTimer -= dt;
       if (state.waveTimer <= 0) {
-        if (state.wave >= 4 && state.wave % 3 === 1) {
+        if (state.wave >= 5 && state.wave % 3 === 2) {
           spawnBoss(state.wave);
         } else {
           state.waveState = "spawning";
@@ -1398,6 +1407,19 @@
         }
       }
 
+      // Hit moving obstacles
+      if (!hit) {
+        for (const ob of state.obstacles) {
+          const r = ob.radius + b.radius;
+          if (distSq(b.x, b.y, ob.x, ob.y) < r * r) {
+            spawnExplosion(b.x, b.y, "#5ea4ff", 4, 0.45);
+            ob.hitFlash = 0.08;
+            hit = true;
+            break;
+          }
+        }
+      }
+
       if (hit) {
         state.bullets.splice(i, 1);
       }
@@ -1585,6 +1607,7 @@
 
     // Subtle tactical grid & arcade sector decorations
     drawSpaceDecorations();
+    drawShiftingArena();
 
     // Shockwaves
     for (const sw of state.shockwaves) {
@@ -1636,6 +1659,9 @@
     for (const e of state.enemies) {
       drawEnemy(e);
     }
+
+    // Moving obstacles
+    drawObstacles();
 
     // Boss & Laser
     if (state.boss) {
@@ -1698,6 +1724,121 @@
     }
 
     ctx.restore();
+  }
+
+  function spawnObstaclesForWave(waveNum) {
+    state.obstacles = [];
+    const count = Math.min(6, 3 + Math.floor((waveNum - 4) * 0.5));
+    for (let i = 0; i < count; i++) {
+      state.obstacles.push({
+        x: rand(120, state.width - 120),
+        y: rand(120, state.height * 0.62),
+        vx: rand(65, 115) * (i % 2 === 0 ? 1 : -1),
+        vy: rand(-28, 28),
+        radius: rand(20, 28),
+        rot: rand(0, Math.PI * 2),
+        rotSpeed: rand(-1.4, 1.4),
+        hitFlash: 0,
+      });
+    }
+  }
+
+  function updateObstacles(dt) {
+    if (state.obstacles.length === 0) return;
+    const p = state.player;
+    const wallInset = state.wave >= 4 ? 26 + Math.sin(state.time * 1.1) * 24 : 0;
+
+    // Clamp player inside shifting arena walls
+    if (p && state.wave >= 4) {
+      p.x = clamp(p.x, 30 + wallInset, state.width - 30 - wallInset);
+    }
+
+    for (const ob of state.obstacles) {
+      ob.x += ob.vx * dt;
+      ob.y += ob.vy * dt;
+      ob.rot += ob.rotSpeed * dt;
+      if (ob.hitFlash > 0) ob.hitFlash = Math.max(0, ob.hitFlash - dt);
+
+      const minX = wallInset + ob.radius + 14;
+      const maxX = state.width - wallInset - ob.radius - 14;
+      if (ob.x < minX) {
+        ob.x = minX;
+        ob.vx = Math.abs(ob.vx);
+      } else if (ob.x > maxX) {
+        ob.x = maxX;
+        ob.vx = -Math.abs(ob.vx);
+      }
+
+      if (ob.y < 85 + ob.radius) {
+        ob.y = 85 + ob.radius;
+        ob.vy = Math.abs(ob.vy);
+      } else if (ob.y > state.height * 0.68) {
+        ob.y = state.height * 0.68;
+        ob.vy = -Math.abs(ob.vy);
+      }
+
+      if (p && p.invulnTimer <= 0) {
+        const hitR = ob.radius + p.radius - 4;
+        if (distSq(ob.x, ob.y, p.x, p.y) < hitR * hitR) {
+          damagePlayer();
+        }
+      }
+    }
+  }
+
+  function drawShiftingArena() {
+    if (state.wave < 4 || state.mode !== "playing") return;
+    const wallInset = 26 + Math.sin(state.time * 1.1) * 24;
+    ctx.save();
+    ctx.fillStyle = "rgba(94, 164, 255, 0.08)";
+    ctx.fillRect(0, 0, wallInset, state.height);
+    ctx.fillRect(state.width - wallInset, 0, wallInset, state.height);
+
+    ctx.strokeStyle = "rgba(77, 232, 255, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.shadowColor = "#4de8ff";
+    ctx.shadowBlur = 12;
+    ctx.beginPath();
+    ctx.moveTo(wallInset, 0);
+    ctx.lineTo(wallInset, state.height);
+    ctx.moveTo(state.width - wallInset, 0);
+    ctx.lineTo(state.width - wallInset, state.height);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawObstacles() {
+    for (const ob of state.obstacles) {
+      ctx.save();
+      ctx.translate(ob.x, ob.y);
+      ctx.rotate(ob.rot);
+      const flashing = ob.hitFlash > 0;
+      ctx.fillStyle = flashing ? "#ffffff" : "#12213f";
+      ctx.strokeStyle = flashing ? "#ffffff" : "#5ea4ff";
+      ctx.lineWidth = 2.2;
+      ctx.shadowColor = "#5ea4ff";
+      ctx.shadowBlur = 12;
+
+      ctx.beginPath();
+      const sides = 6;
+      for (let i = 0; i < sides; i++) {
+        const ang = (i / sides) * Math.PI * 2;
+        const r = ob.radius * (i % 2 === 0 ? 1 : 0.84);
+        const px = Math.cos(ang) * r;
+        const py = Math.sin(ang) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = "rgba(77, 232, 255, 0.45)";
+      ctx.beginPath();
+      ctx.arc(0, 0, ob.radius * 0.28, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
   }
 
   function drawSpaceDecorations() {

@@ -346,6 +346,16 @@
       ];
     }
 
+    if (waveNum === 2) {
+      return [
+        { kind: "striker", count: 4, pattern: "vee", delay: 1.15 },
+        { kind: "scout", count: 4, pattern: "wave", delay: 1.05 },
+        { kind: "bomber", count: 3, pattern: "spread", delay: 1.15 },
+        { kind: "striker", count: 4, pattern: "vee", delay: 1.1 },
+        { kind: "heavy", count: 1, pattern: "line", delay: 1.25 },
+      ];
+    }
+
     const queue = [];
     const totalGroups = 3 + Math.min(5, Math.floor(waveNum * 0.7));
     for (let g = 0; g < totalGroups; g++) {
@@ -408,7 +418,7 @@
 
   function spawnEnemy(kind, x, y, phase = 0, vxOverride = null, vyOverride = null) {
     const scale = 1 + (state.wave - 1) * 0.14;
-    const speedMult = state.wave === 1 ? 0.72 : 1;
+    const speedMult = state.wave === 1 ? 0.72 : state.wave === 2 ? 1.18 : 1 + (state.wave - 2) * 0.06;
     if (kind === "scout") {
       state.enemies.push({
         kind,

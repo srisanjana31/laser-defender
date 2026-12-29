@@ -688,7 +688,27 @@
 
     p.fireCooldown = isRapid ? 0.088 : isSpread ? 0.155 : 0.135;
     p.muzzleFlash = 0.06;
+    spawnMuzzleSparks(p.x - 10, muzzleY + 4, -Math.PI / 2, color, 3);
+    spawnMuzzleSparks(p.x + 10, muzzleY + 4, -Math.PI / 2, color, 3);
     sound.playLaser(isSpread, isRapid);
+  }
+
+  function spawnMuzzleSparks(x, y, angle, color, count = 4) {
+    for (let i = 0; i < count; i++) {
+      const spread = angle + rand(-0.45, 0.45);
+      const spd = rand(90, 220);
+      state.particles.push({
+        x,
+        y,
+        vx: Math.cos(spread) * spd,
+        vy: Math.sin(spread) * spd,
+        size: rand(1.6, 3.2),
+        life: rand(0.12, 0.22),
+        maxLife: 0.22,
+        color: i === 0 ? "#ffffff" : color,
+        drag: 0.9,
+      });
+    }
   }
 
   function fireEnemyBullet(x, y, vx, vy, radius = 5.5, color = "#ff4d6a") {
@@ -1494,18 +1514,30 @@
       drawPowerup(pu);
     }
 
-    // Player bullets
+    // Player bullets (animated glow beams)
     for (const b of state.bullets) {
       ctx.save();
       ctx.translate(b.x, b.y);
       const ang = Math.atan2(b.vy, b.vx) + Math.PI / 2;
       ctx.rotate(ang);
+      const shimmer = 0.88 + 0.22 * Math.sin(state.time * 40 + b.x * 0.1);
+
+      // Outer neon aura
+      ctx.globalAlpha = 0.26;
+      ctx.fillStyle = b.color;
+      ctx.fillRect(-5.2 * shimmer, -b.len * 0.65, 10.4 * shimmer, b.len * 1.35);
+
+      // Glowing mid-beam
+      ctx.globalAlpha = 1;
       ctx.fillStyle = b.color;
       ctx.shadowColor = b.color;
-      ctx.shadowBlur = 12;
-      ctx.fillRect(-2.4, -b.len * 0.6, 4.8, b.len);
+      ctx.shadowBlur = 16;
+      ctx.fillRect(-2.6 * shimmer, -b.len * 0.6, 5.2 * shimmer, b.len);
+
+      // White-hot plasma core
+      ctx.shadowBlur = 0;
       ctx.fillStyle = "#ffffff";
-      ctx.fillRect(-1.1, -b.len * 0.52, 2.2, b.len * 0.72);
+      ctx.fillRect(-1.1, -b.len * 0.54, 2.2, b.len * 0.78);
       ctx.restore();
     }
 
@@ -1705,6 +1737,7 @@
       c.cooldown = 0.95;
       c.recoil = 7;
       c.muzzleFlash = 0.08;
+      spawnMuzzleSparks(bx, by, c.angle, "#4effa1", 5);
       sound.playLaser(false, true);
     }
   }

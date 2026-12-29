@@ -363,11 +363,11 @@
 
     if (waveNum === 2) {
       return [
-        { kind: "striker", count: 4, pattern: "vee", delay: 1.15 },
-        { kind: "scout", count: 4, pattern: "wave", delay: 1.05 },
-        { kind: "bomber", count: 3, pattern: "spread", delay: 1.15 },
-        { kind: "striker", count: 4, pattern: "vee", delay: 1.1 },
-        { kind: "heavy", count: 1, pattern: "line", delay: 1.25 },
+        { kind: "striker", count: 3, pattern: "vee", delay: 1.5 },
+        { kind: "scout", count: 4, pattern: "wave", delay: 1.45 },
+        { kind: "bomber", count: 2, pattern: "spread", delay: 1.55 },
+        { kind: "striker", count: 4, pattern: "vee", delay: 1.5 },
+        { kind: "heavy", count: 1, pattern: "line", delay: 1.65 },
       ];
     }
 
@@ -382,7 +382,7 @@
           kind,
           count,
           pattern: pick(patterns),
-          delay: rand(0.85, 1.3),
+          delay: rand(1.15, 1.45),
         });
       }
       return queue;
@@ -450,7 +450,8 @@
 
   function spawnEnemy(kind, x, y, phase = 0, vxOverride = null, vyOverride = null) {
     const scale = 1 + (state.wave - 1) * 0.14;
-    const speedMult = state.wave === 1 ? 0.72 : state.wave === 2 ? 1.18 : 1 + (state.wave - 2) * 0.06;
+    const speedTable = [0.72, 0.95, 1.12, 1.22, 1.28];
+    const speedMult = speedTable[state.wave - 1] || (1.28 + (state.wave - 5) * 0.05);
     if (kind === "scout") {
       state.enemies.push({
         kind,

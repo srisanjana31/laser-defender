@@ -1194,6 +1194,16 @@
         continue;
       }
 
+      // Protected center (defense cannon) breach check
+      const centerHitR = e.radius + 32;
+      if (distSq(e.x, e.y, cannonX, cannonY) < centerHitR * centerHitR) {
+        spawnExplosion(e.x, e.y, "#ff4d6a", 18, 1.05);
+        spawnPopup(cannonX, cannonY - 36, "CENTER BREACH!", "#ff4d6a", 1.1);
+        state.enemies.splice(i, 1);
+        damagePlayer();
+        continue;
+      }
+
       // Player collision
       if (p && p.invulnTimer <= 0) {
         const hitR = e.radius + p.radius - 4;

@@ -319,13 +319,13 @@
     state.spawnCooldown = 0.45;
     state.warpBoost = 1.0;
 
-    const isBossWave = waveNum % 3 === 0;
+    const isBossWave = waveNum >= 4 && waveNum % 3 === 1;
     const waveLabel = String(waveNum).padStart(2, "0");
 
     if (isBossWave) {
       state.waveState = "intro";
       state.waveTimer = 1.8;
-      showBanner("WARNING // CAPITAL CLASS", `DREADNOUGHT MK-${waveNum / 3}`, true, 2.3);
+      showBanner("WARNING // CAPITAL CLASS", `DREADNOUGHT MK-${Math.floor(waveNum / 3)}`, true, 2.3);
       sound.playWaveBanner(true);
     } else {
       state.waveState = "intro";
@@ -354,6 +354,23 @@
         { kind: "striker", count: 4, pattern: "vee", delay: 1.1 },
         { kind: "heavy", count: 1, pattern: "line", delay: 1.25 },
       ];
+    }
+
+    if (waveNum === 3) {
+      const types = ["scout", "striker", "bomber", "heavy"];
+      const patterns = ["vee", "wave", "spread", "line"];
+      const queue = [];
+      for (let g = 0; g < 6; g++) {
+        const kind = pick(types);
+        const count = kind === "heavy" ? 2 : kind === "bomber" ? 3 : 4;
+        queue.push({
+          kind,
+          count,
+          pattern: pick(patterns),
+          delay: rand(0.85, 1.3),
+        });
+      }
+      return queue;
     }
 
     const queue = [];
@@ -1101,7 +1118,7 @@
     if (state.waveState === "intro") {
       state.waveTimer -= dt;
       if (state.waveTimer <= 0) {
-        if (state.wave % 3 === 0) {
+        if (state.wave >= 4 && state.wave % 3 === 1) {
           spawnBoss(state.wave);
         } else {
           state.waveState = "spawning";

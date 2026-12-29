@@ -50,6 +50,7 @@
   const startScreen = document.getElementById("startScreen");
   const pauseScreen = document.getElementById("pauseScreen");
   const gameOverScreen = document.getElementById("gameOverScreen");
+  const victoryScreen = document.getElementById("victoryScreen");
 
   const startBtn = document.getElementById("startBtn");
   const resumeBtn = document.getElementById("resumeBtn");
@@ -57,6 +58,8 @@
   const menuFromPauseBtn = document.getElementById("menuFromPauseBtn");
   const playAgainBtn = document.getElementById("playAgainBtn");
   const menuFromOverBtn = document.getElementById("menuFromOverBtn");
+  const victoryPlayAgainBtn = document.getElementById("victoryPlayAgainBtn");
+  const menuFromVictoryBtn = document.getElementById("menuFromVictoryBtn");
   const pauseBtn = document.getElementById("pauseBtn");
   const muteBtn = document.getElementById("muteBtn");
   const soundOnIcon = document.getElementById("soundOnIcon");
@@ -73,6 +76,10 @@
   const finalKills = document.getElementById("finalKills");
   const gameOverEyebrow = document.getElementById("gameOverEyebrow");
   const newRecordBadge = document.getElementById("newRecordBadge");
+  const victoryScore = document.getElementById("victoryScore");
+  const victoryBest = document.getElementById("victoryBest");
+  const victoryKills = document.getElementById("victoryKills");
+  const victoryTime = document.getElementById("victoryTime");
 
   const sound = new window.SoundEngine();
 
@@ -945,6 +952,22 @@
     pauseScreen.classList.add("hidden");
   }
 
+  function victoryGame() {
+    state.mode = "victory";
+    sound.playWaveBanner(false);
+
+    victoryScore.textContent = state.score.toLocaleString();
+    victoryBest.textContent = state.highScore.toLocaleString();
+    victoryKills.textContent = String(state.kills);
+    victoryTime.textContent = `${Math.ceil(state.timeLeft)}s`;
+
+    hud.classList.add("hidden");
+    statusStrip.classList.add("hidden");
+    banner.classList.add("hidden");
+    bossHud.classList.add("hidden");
+    victoryScreen.classList.remove("hidden");
+  }
+
   function startGame() {
     sound.unlock();
     sound.playClick();
@@ -952,6 +975,7 @@
     startScreen.classList.add("hidden");
     pauseScreen.classList.add("hidden");
     gameOverScreen.classList.add("hidden");
+    victoryScreen.classList.add("hidden");
     hud.classList.remove("hidden");
     statusStrip.classList.remove("hidden");
     bossHud.classList.add("hidden");
@@ -986,6 +1010,7 @@
     bossHud.classList.add("hidden");
     pauseScreen.classList.add("hidden");
     gameOverScreen.classList.add("hidden");
+    victoryScreen.classList.add("hidden");
     startScreen.classList.remove("hidden");
     startHighScore.textContent = state.highScore.toLocaleString();
   }
@@ -1184,7 +1209,11 @@
     if (state.waveState === "clearing") {
       state.waveTimer -= dt;
       if (state.waveTimer <= 0) {
-        beginWave(state.wave + 1);
+        if (state.wave >= 5) {
+          victoryGame();
+        } else {
+          beginWave(state.wave + 1);
+        }
       }
     }
   }
@@ -2522,11 +2551,13 @@
 
   startBtn.addEventListener("click", startGame);
   playAgainBtn.addEventListener("click", startGame);
+  victoryPlayAgainBtn.addEventListener("click", startGame);
   restartFromPauseBtn.addEventListener("click", startGame);
   resumeBtn.addEventListener("click", togglePause);
   pauseBtn.addEventListener("click", togglePause);
   menuFromPauseBtn.addEventListener("click", returnToMenu);
   menuFromOverBtn.addEventListener("click", returnToMenu);
+  menuFromVictoryBtn.addEventListener("click", returnToMenu);
   empBtn.addEventListener("click", activateEMP);
 
   muteBtn.addEventListener("click", () => {

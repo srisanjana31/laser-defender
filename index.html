@@ -223,6 +223,38 @@
             </div>
           </div>
         </section>
+
+        <!-- Victory Overlay -->
+        <section id="victoryScreen" class="overlay hidden">
+          <div class="panel compact-panel">
+            <div class="eyebrow">SECTOR SECURED // MISSION COMPLETE</div>
+            <h2 class="overlay-title" style="color: var(--green); text-shadow: 0 0 24px rgba(78, 255, 161, 0.55);">VICTORY</h2>
+
+            <div class="results-grid">
+              <div class="result-cell">
+                <span class="stat-label">SCORE</span>
+                <span id="victoryScore" class="result-val">0</span>
+              </div>
+              <div class="result-cell">
+                <span class="stat-label">BEST</span>
+                <span id="victoryBest" class="result-val">0</span>
+              </div>
+              <div class="result-cell">
+                <span class="stat-label">KILLS</span>
+                <span id="victoryKills" class="result-val">0</span>
+              </div>
+              <div class="result-cell">
+                <span class="stat-label">TIME LEFT</span>
+                <span id="victoryTime" class="result-val">0s</span>
+              </div>
+            </div>
+
+            <div class="btn-col">
+              <button id="victoryPlayAgainBtn" class="primary-btn" type="button">PLAY AGAIN</button>
+              <button id="menuFromVictoryBtn" class="ghost-btn" type="button">MAIN MENU</button>
+            </div>
+          </div>
+        </section>
       </div>
     </div>
   </div>

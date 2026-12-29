@@ -338,6 +338,14 @@
   }
 
   function buildWaveQueue(waveNum) {
+    if (waveNum === 1) {
+      return [
+        { kind: "scout", count: 3, pattern: "wave", delay: 2.1 },
+        { kind: "scout", count: 3, pattern: "spread", delay: 2.2 },
+        { kind: "scout", count: 4, pattern: "wave", delay: 2.1 },
+      ];
+    }
+
     const queue = [];
     const totalGroups = 3 + Math.min(5, Math.floor(waveNum * 0.7));
     for (let g = 0; g < totalGroups; g++) {
@@ -400,14 +408,15 @@
 
   function spawnEnemy(kind, x, y, phase = 0, vxOverride = null, vyOverride = null) {
     const scale = 1 + (state.wave - 1) * 0.14;
+    const speedMult = state.wave === 1 ? 0.72 : 1;
     if (kind === "scout") {
       state.enemies.push({
         kind,
         x,
         y,
         baseX: x,
-        vx: vxOverride !== null ? vxOverride : 0,
-        vy: vyOverride !== null ? vyOverride : rand(105, 138) * (1 + (state.wave - 1) * 0.04),
+        vx: (vxOverride !== null ? vxOverride : 0) * speedMult,
+        vy: (vyOverride !== null ? vyOverride : rand(105, 138) * (1 + (state.wave - 1) * 0.04)) * speedMult,
         radius: 17,
         hp: Math.round(18 * scale),
         maxHp: Math.round(18 * scale),
@@ -415,7 +424,7 @@
         phase,
         amp: vxOverride !== null ? 0 : rand(42, 74),
         freq: rand(2.1, 2.9),
-        fireTimer: rand(0.9, 2.0),
+        fireTimer: state.wave === 1 ? rand(2.6, 3.8) : rand(0.9, 2.0),
         hitFlash: 0,
       });
     } else if (kind === "striker") {
